@@ -1,4 +1,11 @@
 require('dotenv').config();
+
+console.log('--- ENVIRONMENT CHECK ---');
+console.log('NODE_ENV:', process.env.NODE_ENV);
+console.log('APP_URL exists:', Boolean(process.env.APP_URL));
+console.log('APP_URL length:', process.env.APP_URL?.length || 0);
+console.log('-------------------------');
+
 const { validateEnv } = require('./utils/env');
 validateEnv();
 
