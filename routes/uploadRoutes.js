@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAdmin, requireVerified } = require('../middleware/auth');
-const { uploadLimiter } = require('../middleware/rateLimiters');
+const { uploadLimiter } = require('../middleware/ratelimiters')
 const uploadController = require('../controllers/uploadController');
 
 router.post('/admin/upload', requireAdmin, uploadController.uploadImage);
