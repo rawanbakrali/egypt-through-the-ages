@@ -1,23 +1,26 @@
-
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   initListsToolbar();
   initEditProfileModal();
+  initSettings();
+  initLogout();
 });
 
-// ---- tab switching ----
+// ---- tab switching (a link like /profile#settings opens that tab) ----
 function initTabs() {
   const tabButtons = document.querySelectorAll('.tab');
-  tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tabName = btn.getAttribute('data-tab');
 
-      tabButtons.forEach(t => t.classList.toggle('is-active', t === btn));
-      document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.toggle('is-active', panel.id === 'panel-' + tabName);
-      });
+  function show(tabName) {
+    tabButtons.forEach(t => t.classList.toggle('is-active', t.getAttribute('data-tab') === tabName));
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.classList.toggle('is-active', panel.id === 'panel-' + tabName);
     });
-  });
+  }
+
+  tabButtons.forEach(btn => btn.addEventListener('click', () => show(btn.getAttribute('data-tab'))));
+
+  const fromHash = window.location.hash.slice(1);
+  if (fromHash && document.getElementById('panel-' + fromHash)) show(fromHash);
 }
 
 // ---- Lists tab: filter pills, sort dropdown, grid/list view ----
@@ -87,7 +90,23 @@ function initListsToolbar() {
   apply(); // run once on load so the empty-state check is correct immediately
 }
 
-// ---- Edit Profile modal 
+// ---- JSON requests that never throw ----
+async function request(url, method, body) {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    return data || { success: false, message: `Request failed (${res.status}).` };
+  } catch (err) {
+    return { success: false, message: 'Network error — please try again.' };
+  }
+}
+
+// ---- Edit Profile modal ----
 function initEditProfileModal() {
   const modal = document.getElementById('modalBackdrop');
   const openBtn = document.getElementById('editProfileBtn');
@@ -103,36 +122,86 @@ function initEditProfileModal() {
   closeBtn.addEventListener('click', close);
   cancelBtn.addEventListener('click', close);
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const payload = {
+    const data = await request('/account', 'PUT', {
       username: document.getElementById('inputName').value.trim(),
       bio: document.getElementById('inputBio').value.trim(),
       location: document.getElementById('inputLocation').value.trim()
-    };
+    });
 
-    try {
-      const res = await fetch('/account', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
+    if (!data.success) {
+      showToast(data.message || 'Failed to update profile.');
+      return;
+    }
+
+    showToast('Profile updated');
+    close();
+    setTimeout(() => window.location.reload(), 600); // reload so the page shows the saved data everywhere
+  });
+}
+
+// ---- Settings tab: verification email, change password, delete account ----
+function initSettings() {
+  document.querySelectorAll('[data-resend-verification]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const data = await request('/resend-verification', 'POST');
+      showToast(data.message || (data.success ? 'Email sent.' : 'Could not send the email.'));
+      setTimeout(() => { btn.disabled = false; }, 30000); // avoid hammering the button
+    });
+  });
+
+  const passwordForm = document.getElementById('changePasswordForm');
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirm = document.getElementById('confirmNewPassword').value;
+
+      if (newPassword !== confirm) return showToast('The new passwords do not match.');
+
+      const btn = passwordForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      const data = await request('/account', 'PUT', { currentPassword, newPassword });
+      btn.disabled = false;
+
+      if (!data.success) return showToast(data.message || 'Could not update the password.');
+      passwordForm.reset();
+      showToast('Password updated');
+    });
+  }
+
+  const deleteForm = document.getElementById('deleteAccountForm');
+  if (deleteForm) {
+    deleteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!window.confirm('Delete your account permanently? This cannot be undone.')) return;
+
+      const btn = deleteForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      const data = await request('/account', 'DELETE', { password: document.getElementById('deletePassword').value });
 
       if (!data.success) {
-        showToast(data.message || 'Failed to update profile.');
-        return;
+        btn.disabled = false;
+        return showToast(data.message || 'Could not delete the account.');
       }
+      showToast('Your account has been deleted.');
+      setTimeout(() => { window.location.href = '/'; }, 1200);
+    });
+  }
+}
 
-      showToast('Profile updated');
-      close();
-      // Reload so the page reflects the real, saved data everywhere
-      setTimeout(() => window.location.reload(), 600);
-    } catch (err) {
-      showToast('Network error — could not update profile.');
-    }
+function initLogout() {
+  const btn = document.getElementById('logoutBtn');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    try { await fetch('/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
+    window.location.href = '/';
   });
 }
 
@@ -144,5 +213,5 @@ function showToast(message) {
   toast.textContent = message;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 2400);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
 }

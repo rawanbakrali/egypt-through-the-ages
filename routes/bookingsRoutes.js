@@ -1,10 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireVerified, requireAdmin } = require('../middleware/auth');
+const { objectIdParam } = require('../middleware/validateparams');
 const bookingsController = require('../controllers/bookingsController');
 
-router.post('/bookings', requireAuth, bookingsController.setStatus);
-router.get('/bookings/event/:eventId', requireAuth, bookingsController.getStatusForEvent);
-router.get('/admin/bookings', requireAdmin, bookingsController.getAllBookings);
+router.param('id', objectIdParam);
+
+router.post('/bookings', requireVerified, bookingsController.setStatus);
+router.patch('/admin/bookings/:id', requireAdmin, bookingsController.adminSetStatus);
 
 module.exports = router;

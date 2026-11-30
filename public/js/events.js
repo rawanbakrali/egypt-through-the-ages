@@ -3,37 +3,24 @@ document.addEventListener('DOMContentLoaded', () => {
   initSubmissionModal();
   initBookingActions();
   initEventsOverviewMap();
-  initSingleEventMap();
 });
 
-/* ---------- Marker colors (Section 13 / matches type badges) ---------- */
-const EVENT_TYPE_COLOR = {
-  official: '#F5F5F5',
-  business: '#2563EB',
-  community: '#16A34A'
-};
+const EVENT_TYPE_COLOR = { official: '#F5F5F5', business: '#2563EB', community: '#16A34A' };
 
 function markerIcon(color) {
   return L.divIcon({
     className: 'event-marker',
-    html: `<span style="
-      display:block;width:14px;height:14px;border-radius:50%;
-      background:${color};border:2px solid #050505;
-      box-shadow:0 0 0 2px rgba(255,255,255,0.25);
-    "></span>`,
+    html: `<span style="display:block;width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #050505;box-shadow:0 0 0 2px rgba(255,255,255,0.25);"></span>`,
     iconSize: [14, 14],
     iconAnchor: [7, 7]
   });
 }
 
 function grayscaleTileLayer() {
-  return L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=cb1_4lsf_1_1104bd9a5e2a185e8a6f7eed', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    maxZoom: 19
-  });
+  return cartoTiles('light_all');
 }
 
-/* ---------- Events listing: overview map of all pins ---------- */
+/* ---------- Events list: overview map of all pins ---------- */
 function initEventsOverviewMap() {
   const mapEl = document.getElementById('eventsMap');
   const dataEl = document.getElementById('eventsMapData');
@@ -46,46 +33,20 @@ function initEventsOverviewMap() {
   grayscaleTileLayer().addTo(map);
   mapEl.classList.add('map-grayscale');
 
-  const markers = [];
-  events.forEach(event => {
-    const marker = L.marker([event.coordinates.lat, event.coordinates.lng], {
-      icon: markerIcon(EVENT_TYPE_COLOR[event.type] || '#8A8A8A')
-    })
+  const markers = events.map(event =>
+    L.marker([event.coordinates.lat, event.coordinates.lng], { icon: markerIcon(EVENT_TYPE_COLOR[event.type] || '#8A8A8A') })
       .addTo(map)
       .bindPopup(`
-        <strong>${event.title}</strong><br>
-        <a href="/event/${event.slug}">View event &rarr;</a>
-      `);
-    markers.push(marker);
-  });
+        <strong>${escapeHtml(event.title)}</strong><br>
+        <a href="/event/${encodeURIComponent(event.slug)}">View event &rarr;</a><br>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${event.coordinates.lat},${event.coordinates.lng}" target="_blank" rel="noopener noreferrer">Directions in Google Maps &rarr;</a>
+      `)
+  );
 
-  if (markers.length > 1) {
-    map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
-  }
+  if (markers.length > 1) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
 }
 
-/* ---------- Single event page: one pin centered on this event ---------- */
-function initSingleEventMap() {
-  const mapEl = document.getElementById('eventMap');
-  if (!mapEl || typeof L === 'undefined') return;
-
-  const lat = parseFloat(mapEl.dataset.lat);
-  const lng = parseFloat(mapEl.dataset.lng);
-  const title = mapEl.dataset.title;
-  const color = EVENT_TYPE_COLOR[mapEl.dataset.type] || '#8A8A8A';
-  if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-
-  const map = L.map(mapEl, { scrollWheelZoom: false }).setView([lat, lng], 15);
-  grayscaleTileLayer().addTo(map);
-  mapEl.classList.add('map-grayscale');
-
-  L.marker([lat, lng], { icon: markerIcon(color) })
-    .addTo(map)
-    .bindPopup(`<strong>${title}</strong>`)
-    .openPopup();
-}
-
-/* ---------- Events listing: filter pills ---------- */
+/* ---------- Events list: filter pills ---------- */
 function initFilters() {
   const filterGroup = document.getElementById('typeFilters');
   const grid = document.getElementById('eventsGrid');
@@ -100,10 +61,8 @@ function initFilters() {
     btn.classList.add('is-active');
 
     const filter = btn.dataset.filter;
-    const cards = grid.querySelectorAll('.event-card');
     let visibleCount = 0;
-
-    cards.forEach(card => {
+    grid.querySelectorAll('.event-card').forEach(card => {
       const matches = filter === 'all' || card.dataset.type === filter;
       card.style.display = matches ? '' : 'none';
       if (matches) visibleCount++;
@@ -118,60 +77,70 @@ function initSubmissionModal() {
   const overlay = document.getElementById('submitEventOverlay');
   if (!overlay) return;
 
+  const dialog = overlay.querySelector('.modal');
   const openBtn = document.getElementById('openSubmitEvent');
   const emptyLink = document.getElementById('eventsEmptySubmitLink');
   const closeBtn = document.getElementById('submitEventClose');
   const cancelBtn = document.getElementById('submitEventCancel');
   const form = document.getElementById('submitEventForm');
   const successMsg = document.getElementById('submitEventSuccess');
+  const errorBox = document.getElementById('submitEventError');
   const businessOnlyFields = overlay.querySelectorAll('[data-business-only]');
   const toggleBtns = overlay.querySelectorAll('.type-toggle-btn');
+  const locationInput = document.getElementById('submitEventLocation');
+  const mapFrame = document.getElementById('submitMapFrame');
+  const mapLink = document.getElementById('submitMapLink');
+  const dateInput = form.elements['date'];
+  const endInput = form.elements['endDate'];
 
-  const DEFAULT_SUBMIT_COORDS = [30.0444, 31.2357]; // Cairo
-  const submitLatInput = document.getElementById('submitEventLat');
-  const submitLngInput = document.getElementById('submitEventLng');
-  let submitMapPicker = null;
+  // Egypt's calendar day/time, so "today" doesn't depend on the visitor's own time zone
+  const cairoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const cairoNowTime = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-  function ensureSubmitMapPicker() {
-    if (submitMapPicker || typeof L === 'undefined') return submitMapPicker;
-
-    const map = L.map('submitEventMap').setView(DEFAULT_SUBMIT_COORDS, 6);
-    grayscaleTileLayer().addTo(map);
-    document.getElementById('submitEventMap').classList.add('map-grayscale');
-
-    const marker = L.marker(DEFAULT_SUBMIT_COORDS, { draggable: true }).addTo(map);
-
-    function setPosition(lat, lng) {
-      marker.setLatLng([lat, lng]);
-      submitLatInput.value = lat;
-      submitLngInput.value = lng;
-    }
-
-    marker.on('dragend', () => {
-      const pos = marker.getLatLng();
-      setPosition(pos.lat, pos.lng);
-    });
-    map.on('click', (e) => setPosition(e.latlng.lat, e.latlng.lng));
-
-    submitMapPicker = { map, setPosition };
-    return submitMapPicker;
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = !message;
   }
+
+  // Live Google map: updates 0.6s after the person stops typing
+  let mapTimer = null;
+  function updateMapPreview() {
+    clearTimeout(mapTimer);
+    mapTimer = setTimeout(() => {
+      const q = locationInput.value.trim();
+      if (q.length < 3) { mapFrame.removeAttribute('src'); mapLink.hidden = true; return; }
+      mapFrame.src = `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed`;
+      mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      mapLink.hidden = false;
+    }, 600);
+  }
+  locationInput.addEventListener('input', updateMapPreview);
+
+  // The end date can't be earlier than the start date
+  dateInput.addEventListener('change', () => {
+    endInput.min = dateInput.value || cairoToday();
+    if (endInput.value && endInput.value < endInput.min) endInput.value = '';
+  });
 
   const open = () => {
     overlay.hidden = false;
-    const picker = ensureSubmitMapPicker();
-    setTimeout(() => {
-      if (!picker) return;
-      picker.map.invalidateSize();
-      picker.setPosition(DEFAULT_SUBMIT_COORDS[0], DEFAULT_SUBMIT_COORDS[1]);
-      picker.map.setView(DEFAULT_SUBMIT_COORDS, 6);
-    }, 50);
+    document.body.style.overflow = 'hidden';
+    dateInput.min = cairoToday(); // the date picker greys out past days
+    endInput.min = cairoToday();
+    showError('');
+    if (window.A11y) window.A11y.open(dialog);
   };
   const close = () => {
+    if (overlay.hidden) return;
     overlay.hidden = true;
+    document.body.style.overflow = '';
     form.reset();
-    successMsg.hidden = true;
     form.hidden = false;
+    successMsg.hidden = true;
+    mapFrame.removeAttribute('src');
+    mapLink.hidden = true;
+    showError('');
+    if (window.A11y) window.A11y.close(dialog);
   };
 
   openBtn?.addEventListener('click', open);
@@ -179,6 +148,7 @@ function initSubmissionModal() {
   closeBtn?.addEventListener('click', close);
   cancelBtn?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   toggleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -191,52 +161,56 @@ function initSubmissionModal() {
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    showError('');
 
     const activeToggle = overlay.querySelector('.type-toggle-btn.is-active');
     const submissionType = activeToggle ? activeToggle.dataset.submissionType : 'business';
     const formData = new FormData(form);
 
-    let imageUrl = null;
-    const imageFile = formData.get('images');
-    if (imageFile && imageFile.size > 0) {
-      if (!window.IS_LOGGED_IN) {
-        alert('Sign in to attach an image to your submission — submitting without one.');
-      } else {
+    // Same rules as the server, so the person gets the message immediately
+    const date = formData.get('date');
+    const endDate = formData.get('endDate') || '';
+    const time = formData.get('time');
+    if (date < cairoToday()) return showError('The event date cannot be in the past.');
+    if (date === cairoToday() && time <= cairoNowTime()) return showError('Please choose a time later today.');
+    if (endDate && endDate < date) return showError('The end date cannot be before the start date.');
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+
+    try {
+      let imageUrl = null;
+      const rawImage = formData.get('images');
+      if (rawImage && rawImage.size > 0) {
+        const imageFile = window.prepareImageForUpload ? await window.prepareImageForUpload(rawImage) : rawImage;
         const uploadForm = new FormData();
         uploadForm.append('image', imageFile);
         try {
           const uploadRes = await fetch('/upload', { method: 'POST', body: uploadForm });
           const uploadData = await uploadRes.json();
-          if (uploadData.success) {
-            imageUrl = uploadData.url;
-          } else {
-            alert(uploadData.message || 'Image upload failed — submitting without it.');
-          }
+          if (uploadData.success) imageUrl = uploadData.url;
+          else showError((uploadData.message || 'Image upload failed') + ' — submitting without it.');
         } catch (err) {
-          alert('Network error — image not uploaded. Submitting without it.');
+          showError('Image not uploaded — submitting without it.');
         }
       }
-    }
 
-    const payload = {
-      submissionType,
-      title: formData.get('title'),
-      description: formData.get('description'),
-      date: formData.get('date'),
-      time: formData.get('time'),
-      location: formData.get('location'),
-      category: formData.get('category'),
-      ticketUrl: formData.get('ticketUrl') || null,
-      image: imageUrl,
-      lat: formData.get('lat'),
-      lng: formData.get('lng')
-    };
-
-    try {
       const res = await fetch('/events/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          submissionType,
+          title: formData.get('title'),
+          description: formData.get('description'),
+          date,
+          endDate: endDate || null,
+          time,
+          location: formData.get('location'),
+          category: formData.get('category'),
+          ticketUrl: formData.get('ticketUrl') || null,
+          image: imageUrl
+        })
       });
       const data = await res.json();
 
@@ -244,15 +218,18 @@ function initSubmissionModal() {
         form.hidden = true;
         successMsg.hidden = false;
       } else {
-        alert(data.message || 'Something went wrong submitting your event.');
+        showError(data.message || 'Something went wrong submitting your event.');
       }
     } catch (err) {
-      alert('Network error — could not submit your event.');
+      showError('Network error — could not submit your event.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit for review';
     }
   });
 }
 
-/* ---------- Single event page: booking actions (real backend) ---------- */
+/* ---------- Single event page: booking actions ---------- */
 function initBookingActions() {
   const card = document.querySelector('.booking-card');
   if (!card) return;
@@ -263,7 +240,9 @@ function initBookingActions() {
   const markAttendedBtn = card.querySelector('[data-action="mark-attended"]');
   const leaveReviewBtn = card.querySelector('[data-action="leave-review"]');
   const attendedBadge = card.querySelector('[data-role="attended-badge"]');
+  const toast = (m) => { if (window.showToast) window.showToast(m); };
 
+  // Returns { status } on success (null when toggled off), or null on failure
   async function setBookingStatus(status) {
     try {
       const res = await fetch('/bookings', {
@@ -273,50 +252,52 @@ function initBookingActions() {
       });
       const data = await res.json();
       if (!data.success) {
-        if (window.showToast) window.showToast(data.message || 'Something went wrong.');
+        toast(data.message || 'Something went wrong.');
         return null;
       }
-      return data.status; // null if it was toggled off
+      return { status: data.status };
     } catch (err) {
-      if (window.showToast) window.showToast('Network error — could not update booking.');
+      toast('Network error — could not update booking.');
       return null;
     }
   }
 
-  // "Interested" and "Attending" are mutually exclusive
+  function paint(btn, active, onText, offText) {
+    if (!btn) return;
+    btn.textContent = active ? onText : offText;
+    btn.classList.toggle('is-active', active);
+  }
+
+  // "Interested" and "Attending" are mutually exclusive. A failed request changes nothing on screen.
   interestedBtn?.addEventListener('click', async () => {
     const result = await setBookingStatus('interested');
-    const isActive = result === 'interested';
-    interestedBtn.textContent = isActive ? '✓ Interested' : "I'm Interested";
-    interestedBtn.classList.toggle('is-active', isActive);
-    if (attendBtn) {
-      attendBtn.textContent = "I'll Attend";
-      attendBtn.classList.remove('is-active');
-    }
+    if (!result) return;
+    paint(interestedBtn, result.status === 'interested', '✓ Interested', "I'm Interested");
+    paint(attendBtn, false, '✓ Attending', "I'll Attend");
   });
 
   attendBtn?.addEventListener('click', async () => {
     const result = await setBookingStatus('attending');
-    const isActive = result === 'attending';
-    attendBtn.textContent = isActive ? '✓ Attending' : "I'll Attend";
-    attendBtn.classList.toggle('is-active', isActive);
-    if (interestedBtn) {
-      interestedBtn.textContent = "I'm Interested";
-      interestedBtn.classList.remove('is-active');
-    }
+    if (!result) return;
+    paint(attendBtn, result.status === 'attending', '✓ Attending', "I'll Attend");
+    paint(interestedBtn, false, '✓ Interested', "I'm Interested");
   });
 
   markAttendedBtn?.addEventListener('click', async () => {
     const result = await setBookingStatus('attended');
-    if (result === 'attended') {
+    if (result && result.status === 'attended') {
       markAttendedBtn.hidden = true;
+      if (interestedBtn) interestedBtn.hidden = true;
+      if (attendBtn) attendBtn.hidden = true;
       if (leaveReviewBtn) leaveReviewBtn.hidden = false;
       if (attendedBadge) attendedBadge.hidden = false;
-      if (window.showToast) window.showToast("Marked as attended — you'll see it on your profile.");
+      toast("Marked as attended — you'll see it on your profile.");
     }
   });
 
   leaveReviewBtn?.addEventListener('click', () => {
     if (window.openReviewModal) window.openReviewModal('event', eventId);
   });
+
+  if (window.refreshEventReviews) window.refreshEventReviews(eventId);
 }

@@ -32,39 +32,6 @@
     color: var(--text-muted);
 }
 
-.hero-stats {
-    position: absolute;
-    bottom: 40px;
-    left: 5%;
-    z-index: 2;
-    display: flex;
-    gap: 40px;
-    align-items: center;
-}
-
-.stat-block {
-    display: flex;
-    flex-direction: column;
-}
-
-.stat-number {
-    font-family: var(--font-display);
-    font-size: 36px;
-    color: var(--text-primary);
-}
-
-.stat-label {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--text-secondary);
-}
-
-.stat-divider {
-    width: 1px;
-    height: 40px;
-    background-color: var(--border-color);
-}
 
 /* --- Tablet: era hero --- */
 @media (max-width: 1024px) {
@@ -78,9 +45,6 @@
     .hero-stats {
         gap: 28px;
         left: 6%;
-    }
-    .stat-number {
-        font-size: 30px;
     }
 }
 
@@ -112,12 +76,7 @@
         flex-wrap: wrap;
         row-gap: 16px;
     }
-    .stat-number {
-        font-size: 26px;
-    }
-    .stat-divider {
-        height: 30px;
-    }
+    
 }
 
 /* =========================================
@@ -155,16 +114,6 @@
     border-color: #FFFFFF;
 }
 
-.tab-content {
-    display: none;
-    padding: 80px 5%;
-}
-
-.tab-content.active {
-    display: block;
-    animation: fadeIn 0.5s ease forwards;
-}
-
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -176,9 +125,6 @@
         justify-content: flex-start;
         gap: 12px;
         padding: 24px 6%;
-    }
-    .tab-content {
-        padding: 56px 6%;
     }
 }
 
@@ -202,9 +148,7 @@
         font-size: 12px;
         min-height: 44px;
     }
-    .tab-content {
-        padding: 40px 6%;
-    }
+    
 }
 
 /* =========================================
@@ -358,11 +302,6 @@
     width: 100%; height: 100%;
     background-color: #E5E5E5;
 }
-
-.leaflet-tile-container {
-    filter: grayscale(100%) contrast(1.1) brightness(0.85);
-}
-
 .map-filters {
     position: absolute;
     top: 20px; left: 20px;
@@ -1362,4 +1301,41 @@
     color: #666;
     font-size: 13px;
     text-align: center;
+}
+
+.city-item.active { background: var(--surface-elevated); border-color: var(--text-primary); }
+.dynamic-grid-empty { grid-column: 1 / -1; color: var(--text-secondary); text-align: center; padding: 40px 0; }
+body.drawer-open .chatbot-toggle { display: none; }
+
+/* Drawer slides with transform (cheaper than animating `right`) and is hidden from keyboard/screen readers when closed */
+.monument-drawer {
+    right: 0;
+    transform: translateX(120%);
+    visibility: hidden;
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s linear 0.4s;
+    will-change: transform;
+}
+.monument-drawer.open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
+.drawer-overlay { backdrop-filter: none; background: rgba(0, 0, 0, 0.65); } /* full-screen blur is heavy on phones */
+.tab-btn { transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+
+img.dynamic-card-image { display: block; object-fit: cover; background: #1f1f1f; opacity: 0; transition: opacity 0.25s ease; }
+img.dynamic-card-image.is-loaded { opacity: 1; }
+
+.map-container-wrapper { isolation: isolate; } /* keeps Leaflet (z-index up to 1000) from painting over the navbar */
+@supports (height: 100dvh) {
+    .monument-drawer { height: calc(100dvh - 20px); }
+}
+@media (max-width: 600px) {
+    @supports (height: 100dvh) {
+        .monument-drawer { height: 100dvh; }
+    }
+}
+
+.street-view-link { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; color: #111; text-decoration: underline; }
+
+/* Phones: all five section tabs visible at once (3 + 2) instead of a hidden sideways scroll */
+@media (max-width: 600px) {
+  .era-tabs { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 8px; padding: 16px 4%; }
+  .era-tabs .tab-btn { flex: 1 1 calc(33.333% - 8px); justify-content: center; padding: 12px 6px; font-size: 11px; letter-spacing: 0.08em; }
 }

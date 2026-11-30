@@ -264,7 +264,7 @@
 }
 
 /* Force Grayscale aesthetic on Leaflet Map Tiles */
-.leaflet-tile-container {
+.leaflet-tile-pane { 
     filter: grayscale(100%) contrast(1.1) brightness(0.95);
 }
 
@@ -503,4 +503,11 @@
     .discover-events-image {
         height: 220px;
     }
+}
+
+/* Phones: the five era bars are taller, with a visible arrow, so they read as buttons */
+@media (max-width: 900px) {
+  .era-strip { height: 84px; justify-content: flex-start; padding: 0 24px; }
+  .era-strip-label { font-size: 15px; letter-spacing: 0.14em; }
+  .era-strip::after { content: '→'; position: absolute; right: 24px; z-index: 2; color: #F5F5F5; font-size: 20px; }
 }

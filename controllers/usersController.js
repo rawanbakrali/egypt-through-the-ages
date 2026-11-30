@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Booking = require('../models/Booking');
 const Review = require('../models/Reviews');
 const UserPlaceStatus = require('../models/UserPlaceStatus');
+const { removeReviewImages } = require('../utils/storage');
 
 exports.updateUser = async (req, res) => {
     try {
@@ -46,9 +47,8 @@ exports.deleteUser = async (req, res) => {
         const user = await User.findById(req.params.id);
         if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
-        // Cascade delete: remove every Booking, Review, and UserPlaceStatus this user
-        // created, so deleting their account doesn't leave orphaned documents behind
-        // that reference a userId which no longer exists.
+        await removeReviewImages({ userId: user._id }); // delete their uploaded photos from storage
+
         await Promise.all([
             User.findByIdAndDelete(user._id),
             Booking.deleteMany({ userId: user._id }),

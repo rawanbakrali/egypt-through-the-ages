@@ -1,10 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireVerified } = require('../middleware/auth');
+const { objectIdParam } = require('../middleware/validateparams');
 const controller = require('../controllers/userPlaceStatusController');
 
-router.post('/status/:type/toggle', requireAuth, controller.toggleStatus);
+router.param('placeId', objectIdParam);
+
+router.post('/status/:type/toggle', requireVerified, controller.toggleStatus);
 router.get('/status/:placeId', requireAuth, controller.getStatusesForPlace);
-router.get('/status/mine/all', requireAuth, controller.getMyStatuses);
 
 module.exports = router;

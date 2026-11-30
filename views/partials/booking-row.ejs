@@ -1,5 +1,5 @@
-<tr data-id="<%= b.id %>"<% if (variant === 'overview') { %> data-status="<%= b.status %>"<% } %>>
-  <td><strong><%= b.id %></strong></td>
+<tr data-id="<%= b.id %>" data-status="<%= b.status %>">
+  <td><strong><%= b.shortId %></strong></td>
   <td>
     <div class="cell-media">
       <img src="<%= b.eventImage %>" alt="<%= b.eventTitle %>" class="cell-thumb" />
@@ -11,30 +11,20 @@
     <td><%= b.email %></td>
   <% } %>
   <td><%= b.date %></td>
-  <% if (variant === 'overview') { %>
-    <td>
-      <span class="status-badge badge-<%= b.status %>" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>" title="Click to override status">
-        <%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %>
-      </span>
-    </td>
-    <td><%= b.tickets %></td>
-    <td>
+  <td>
+    <span class="status-badge badge-<%= b.status %>" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>" title="Click to change status">
+      <%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %>
+    </span>
+  </td>
+  <td>
+    <% if (variant === 'full') { %>
+      <button class="btn btn-secondary btn-sm" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>">Change Status</button>
+    <% } else { %>
       <div class="action-group">
-        <button class="action-btn" title="Manage Booking Status" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <button class="action-btn" title="Change booking status" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
       </div>
-    </td>
-  <% } else { %>
-    <td><%= b.tickets %></td>
-    <td><%= b.totalPrice %></td>
-    <td>
-      <span class="status-badge badge-<%= b.status %>" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>">
-        <%= b.status.charAt(0).toUpperCase() + b.status.slice(1) %>
-      </span>
-    </td>
-    <td>
-      <button class="btn btn-secondary btn-sm" data-action="override-booking" data-id="<%= b.id %>" data-status="<%= b.status %>">Override Status</button>
-    </td>
-  <% } %>
+    <% } %>
+  </td>
 </tr>

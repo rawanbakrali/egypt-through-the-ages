@@ -1,27 +1,13 @@
 const mongoose = require('mongoose');
 
 const bookingSchema = new mongoose.Schema({
-    userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true
-    },
-    eventId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Event',
-        required: true
-    },
-    eventTitle: {
-        type: String,
-        required: true
-    },
-    status: {
-        type: String,
-        enum: ['interested', 'attending', 'attended'],
-        required: true
-    }
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    eventId: { type: mongoose.Schema.Types.ObjectId, ref: 'Event', required: true },
+    eventTitle: { type: String, required: true },
+    status: { type: String, enum: ['interested', 'attending', 'attended'], required: true }
 }, { timestamps: true });
 
 bookingSchema.index({ userId: 1, eventId: 1 }, { unique: true });
+bookingSchema.index({ eventId: 1 }); // deleting an event removes its bookings
 
 module.exports = mongoose.model('Booking', bookingSchema);

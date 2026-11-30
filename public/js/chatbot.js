@@ -14,18 +14,19 @@ document.addEventListener('DOMContentLoaded', () => {
   function open() {
     panel.hidden = false;
     toggleBtn.classList.add('is-open');
+    toggleBtn.setAttribute('aria-expanded', 'true');
     input.focus();
   }
 
   function close() {
     panel.hidden = true;
     toggleBtn.classList.remove('is-open');
+    toggleBtn.setAttribute('aria-expanded', 'false');
   }
 
-  toggleBtn.addEventListener('click', () => {
-    if (panel.hidden) open(); else close();
-  });
+  toggleBtn.addEventListener('click', () => { if (panel.hidden) open(); else close(); });
   closeBtn?.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
 
   function appendMessage(role, text) {
     const el = document.createElement('div');
@@ -53,7 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
     isSending = true;
     input.value = '';
     appendMessage('user', message);
-
     const typingEl = appendTyping();
 
     try {
@@ -62,13 +62,13 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, history })
       });
-      const data = await res.json();
+      let data = null;
+      try { data = await res.json(); } catch (err) { /* the server sent something that wasn't JSON */ }
 
       typingEl.remove();
 
-      if (!data.success) {
-        appendMessage('bot', data.message || "Sorry, I couldn't respond right now.");
-        isSending = false;
+      if (!data || !data.success) {
+        appendMessage('bot', (data && data.message) || `The assistant isn't available right now (error ${res.status}).`);
         return;
       }
 
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
       history.push({ role: 'assistant', content: data.reply });
     } catch (err) {
       typingEl.remove();
-      appendMessage('bot', 'Network error — please try again.');
+      appendMessage('bot', "Can't reach the server. Is it running?");
     } finally {
       isSending = false;
     }

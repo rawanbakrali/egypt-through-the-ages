@@ -1,23 +1,19 @@
-<!--views/event.ejs — route: GET /event/:slug-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= event.title %> — Egypt Through the Ages</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <%- include('partials/head', { description: event.description, image: event.image }) %>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/events.css">
   <link rel="stylesheet" href="/css/drawer.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 
   <%- include('partials/navbar') %>
-  
 
-  <header class="event-banner" style="background-image: linear-gradient(90deg, rgba(5,5,5,0.85), rgba(5,5,5,0.35)), url('<%= event.image %>')">
+  <header class="event-banner" style="background-image: linear-gradient(90deg, rgba(5,5,5,0.85), rgba(5,5,5,0.35)), url('<%= encodeURI(event.image || '').replace(/'/g, '%27') %>')">
     <div class="event-banner__inner">
       <a href="/events" class="event-back">&larr; Back to Events</a>
       <span class="event-card__badge event-card__badge--<%= event.type %>">
@@ -25,7 +21,7 @@
       </span>
       <h1 class="event-banner__title"><%= event.title %></h1>
       <div class="event-banner__meta">
-        <span><%= new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %> · <%= event.time %></span>
+        <span><%= formatEventDates(event.date, event.endDate) %><% if (event.time) { %> · <%= event.time %><% } %></span>
         <span><%= event.location %></span>
       </div>
     </div>
@@ -40,14 +36,21 @@
 
       <section class="event-section">
         <h2 class="section-title">Location</h2>
-        <div
-          class="event-map"
-          id="eventMap"
-          data-lat="<%= event.coordinates.lat %>"
-          data-lng="<%= event.coordinates.lng %>"
-          data-title="<%= event.title %>"
-          data-type="<%= event.type %>"
-        ></div>
+        <%
+          const hasCoords = event.coordinates && Number.isFinite(event.coordinates.lat) && Number.isFinite(event.coordinates.lng);
+          const mapQuery = hasCoords ? (event.coordinates.lat + ',' + event.coordinates.lng) : (event.location || event.title);
+        %>
+        <div class="event-map-embed">
+          <iframe class="event-map-frame" title="Map of <%= event.location %>" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+            src="https://maps.google.com/maps?q=<%= encodeURIComponent(mapQuery) %>&z=15&output=embed"></iframe>
+        </div>
+        <div class="event-map-actions">
+          <a class="btn btn--primary" target="_blank" rel="noopener noreferrer"
+            href="https://www.google.com/maps/dir/?api=1&destination=<%= encodeURIComponent(mapQuery) %>">Get directions</a>
+          <a class="btn btn--secondary" target="_blank" rel="noopener noreferrer"
+            href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(mapQuery) %>">Open in Google Maps</a>
+        </div>
       </section>
 
       <section class="event-section">
@@ -57,42 +60,33 @@
           <span class="rating-text">No ratings yet</span>
         </div>
         <div class="review-list" id="reviewList">
-          <p class="review-empty-message" id="reviewEmptyMessage">
-            No reviews yet — be the first to share your experience!
-          </p>
+          <p class="review-empty-message" id="reviewEmptyMessage">No reviews yet — be the first to share your experience!</p>
         </div>
       </section>
     </div>
 
     <aside class="event-detail__sidebar">
       <div class="booking-card" data-event-id="<%= event._id %>">
-        <% const eventDate = new Date(event.date); %>
-        <% const isPast = eventDate < new Date(); %>
-
-        <% if (event.booking === 'reserved') { %>
-          <a href="<%= event.ticketUrl %>" target="_blank" rel="noopener" class="btn btn--primary btn--full">
-            Reserve Seat
-          </a>
+        <% if (event.booking === 'reserved' && event.ticketUrl && /^https?:\/\//i.test(event.ticketUrl)) { %>
+          <a href="<%= event.ticketUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--full">Reserve Seat</a>
           <p class="booking-note">You'll be taken to the organizer's official booking site.</p>
+        <% } else if (event.booking !== 'reserved') { %>
+          <p class="booking-note booking-note--free">No booking needed — just turn up.</p>
         <% } %>
 
-        <% if (!isPast) { %>
-          <button class="btn btn--secondary btn--full require-auth<%= myBookingStatus === 'interested' ? ' is-active' : '' %>" data-auth-label="mark yourself as interested" data-action="interested">
+        <% if (!hasEnded && myBookingStatus !== 'attended') { %>
+          <button type="button" class="btn btn--secondary btn--full require-auth<%= myBookingStatus === 'interested' ? ' is-active' : '' %>" data-auth-label="mark yourself as interested" data-action="interested">
             <%= myBookingStatus === 'interested' ? "✓ Interested" : "I'm Interested" %>
           </button>
-          <button class="btn btn--primary btn--full require-auth<%= myBookingStatus === 'attending' ? ' is-active' : '' %>" data-auth-label="mark yourself as attending" data-action="attend">
+          <button type="button" class="btn btn--primary btn--full require-auth<%= myBookingStatus === 'attending' ? ' is-active' : '' %>" data-auth-label="mark yourself as attending" data-action="attend">
             <%= myBookingStatus === 'attending' ? "✓ Attending" : "I'll Attend" %>
           </button>
-        <% } else { %>
-          <p class="booking-note booking-note--attended" data-role="attended-badge" <%= myBookingStatus === 'attended' ? '' : 'hidden' %>>
-            ✓ You attended this event
-          </p>
-          <button class="btn btn--primary btn--full require-auth" data-auth-label="mark this event as attended" data-action="mark-attended" <%= myBookingStatus === 'attended' ? 'hidden' : '' %>>
-            Mark as Attended
-          </button>
-          <button class="btn btn--secondary btn--full" data-action="leave-review" <%= myBookingStatus === 'attended' ? '' : 'hidden' %>>
-            Leave a Review
-          </button>
+        <% } %>
+
+        <% if (hasStarted) { %>
+          <p class="booking-note booking-note--attended" data-role="attended-badge" <%= myBookingStatus === 'attended' ? '' : 'hidden' %>>✓ You attended this event</p>
+          <button type="button" class="btn btn--primary btn--full require-auth" data-auth-label="mark this event as attended" data-action="mark-attended" <%= myBookingStatus === 'attended' ? 'hidden' : '' %>>Mark as Attended</button>
+          <button type="button" class="btn btn--secondary btn--full require-auth" data-auth-label="leave a review" data-action="leave-review" <%= myBookingStatus === 'attended' ? '' : 'hidden' %>>Leave a Review</button>
         <% } %>
       </div>
     </aside>
@@ -102,14 +96,15 @@
   <%- include('partials/auth-modal') %>
   <%- include('partials/review-modal') %>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <div class="gallery-lightbox-overlay" id="galleryLightboxOverlay" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="gallery-lightbox-close" id="galleryLightboxClose" aria-label="Close">&times;</button>
+    <img src="" alt="Full-size review photo" id="galleryLightboxImg" class="gallery-lightbox-img">
+  </div>
+
+  <script src="/js/toast.js"></script>
   <script src="/js/events.js"></script>
   <script src="/js/reviews.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/auth-guard.js"></script>
-  <script src="/js/toast.js"></script>
-  <script>
-    window.refreshEventReviews('<%= event._id %>');
-  </script>
 </body>
 </html>

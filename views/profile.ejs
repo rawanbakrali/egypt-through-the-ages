@@ -4,12 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><%= profile.name %> - Profile | Egypt Through the Ages</title>
+<%- include('partials/head', { fonts: false, noindex: true }) %>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/profile.css">
 </head>
 <body>
 
 <%
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
 
 function statusIcon(status) {
   if (status === "favorite") return '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.7-7.5-10.2A4.5 4.5 0 0 1 12 6.9a4.5 4.5 0 0 1 7.5 3.4C19.5 15.8 12 20.5 12 20.5z" fill="currentColor"/></svg>';
@@ -25,7 +31,7 @@ function starsHtml(rating) {
   var filled = "";
   var empty = "";
   for (var i = 0; i < rating; i++) filled += "★";
-  for (var i = rating; i < 5; i++) empty += "★";
+  for (var j = rating; j < 5; j++) empty += "★";
   var html = '<span class="stars-filled">' + filled + '</span>';
   if (empty) html += '<span class="stars-empty">' + empty + '</span>';
   return html;
@@ -37,28 +43,29 @@ function formatDate(dateString) {
   return months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
 }
 
+// A real link (not an inline onclick), so no user text ever lands inside JavaScript
 function eventCardHtml(event) {
-  var html = '<article class="place-card event-card-link" onclick="location.href=\'/event/' + event.slug + '\'">';
+  var html = '<a class="place-card event-card-link" href="/event/' + esc(encodeURIComponent(event.slug)) + '">';
   html += '<div class="place-card__media">';
-  html += '<img src="' + event.image + '" alt="' + event.title + '">';
+  html += '<img src="' + esc(event.image) + '" alt="' + esc(event.title) + '">';
   html += '</div>';
   html += '<div class="place-card__body">';
-  html += '<div><p class="place-card__name">' + event.title + '</p><p class="place-card__location">' + event.location + '</p></div>';
-  html += '<div><p class="place-card__date">Attended ' + formatDate(event.attendedOn) + '</p></div>';
-  html += '</div></article>';
+  html += '<div><p class="place-card__name">' + esc(event.title) + '</p><p class="place-card__location">' + esc(event.location) + '</p></div>';
+  html += '<div><p class="place-card__date">Attended ' + esc(formatDate(event.attendedOn)) + '</p></div>';
+  html += '</div></a>';
   return html;
 }
 
 function placeCardHtml(place) {
   var dateWord = place.status === "visited" ? "Visited" : "Added";
-  var html = '<article class="place-card" data-status="' + place.status + '" data-rating="' + place.rating + '" data-name="' + place.name + '" data-location="' + place.location + '" data-date="' + place.date + '">';
+  var html = '<article class="place-card" data-status="' + esc(place.status) + '" data-rating="' + esc(place.rating) + '" data-name="' + esc(place.name) + '" data-location="' + esc(place.location) + '" data-date="' + esc(place.date) + '">';
   html += '<div class="place-card__media">';
-  html += '<img src="' + place.image + '" alt="' + place.name + '">';
+  html += '<img src="' + esc(place.image) + '" alt="' + esc(place.name) + '">';
   html += '<span class="place-card__badge">' + statusIcon(place.status) + '</span>';
   html += '</div>';
   html += '<div class="place-card__body">';
-  html += '<div><p class="place-card__name">' + place.name + '</p><p class="place-card__location">' + place.location + '</p></div>';
-  html += '<div><div class="place-card__rating">' + starsHtml(place.rating) + '</div><p class="place-card__date">' + dateWord + ' ' + formatDate(place.date) + '</p></div>';
+  html += '<div><p class="place-card__name">' + esc(place.name) + '</p><p class="place-card__location">' + esc(place.location) + '</p></div>';
+  html += '<div><div class="place-card__rating">' + starsHtml(place.rating) + '</div><p class="place-card__date">' + dateWord + ' ' + esc(formatDate(place.date)) + '</p></div>';
   html += '</div></article>';
   return html;
 }
@@ -73,56 +80,62 @@ places.forEach(function (p) {
   if (p.status === "wishlist") wishlistCount++;
 });
 
-// build the activity feed for the Overview tab
+// activity feed for the Overview tab (all user text escaped)
 var feedItems = [];
 places.forEach(function (p) {
   var text = "";
-  if (p.status === "favorite") text = "Added <b>" + p.name + "</b> to Favorites";
-  else if (p.status === "wishlist") text = "Added <b>" + p.name + "</b> to Wishlist";
-  else if (p.status === "visited") text = "Marked <b>" + p.name + "</b> as visited";
+  if (p.status === "favorite") text = "Added <b>" + esc(p.name) + "</b> to Favorites";
+  else if (p.status === "wishlist") text = "Added <b>" + esc(p.name) + "</b> to Wishlist";
+  else if (p.status === "visited") text = "Marked <b>" + esc(p.name) + "</b> as visited";
   feedItems.push({ date: p.date, icon: statusIcon(p.status), text: text });
 });
-feedItems.sort(function (a, b) { return b.date.localeCompare(a.date); });
-for (var ri = reviews.length - 1; ri >= 0; ri--) {
-  var r = reviews[ri];
-  feedItems.unshift({
-    date: r.time,
+reviews.forEach(function (r) {
+  feedItems.push({
+    date: r.date,
     icon: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.7.7-5 4.6 1.4 6.7L12 17.3 5.9 20.7 7.3 14 2.4 9.4l6.7-.7z" fill="currentColor"/></svg>',
-    text: "Wrote a review for <b>" + r.placeName + "</b>"
+    text: "Wrote a review for <b>" + esc(r.placeName) + "</b>"
   });
-}
+});
+attendedEvents.forEach(function (ev) {
+  feedItems.push({ date: ev.attendedOn, icon: statusIcon("visited"), text: "Attended <b>" + esc(ev.title) + "</b>" });
+});
+// Everything (places, reviews, events) sorted together, newest first
+feedItems.sort(function (a, b) { return b.date.localeCompare(a.date); });
 %>
 
-<!-- top nav bar -->
 <header class="site-header">
   <div class="site-header__inner">
-    <a href="#" class="wordmark">
+    <a href="/" class="wordmark">
       <span class="wordmark__main">EGYPT</span>
       <span class="wordmark__sub">Through the Ages</span>
     </a>
     <nav class="site-nav">
       <a href="/">Explore</a>
       <a href="/events">Events</a>
-      <a href="/profile">Favorites</a>
-      <a href="#">About</a>
+      <a href="/about">About</a>
     </nav>
     <div class="site-header__actions">
-      <button class="icon-btn avatar-pill" id="headerAvatarBtn">
+      <a class="icon-btn avatar-pill" href="/profile" aria-label="My profile">
         <span id="headerAvatarInitial"><%= profile.name.charAt(0).toUpperCase() %></span>
-      </button>
-      <button class="icon-btn">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </button>
+      </a>
+      <button type="button" class="btn btn--ghost" id="logoutBtn">Log out</button>
     </div>
   </div>
 </header>
 
 <main class="profile">
 
+  <% if (!profile.emailVerified) { %>
+  <div class="verify-banner" role="status">
+    <span>Please verify your email address (<strong><%= profile.email %></strong>) to post reviews, save places and submit events.</span>
+    <button type="button" class="btn btn--solid" data-resend-verification>Resend email</button>
+  </div>
+  <% } %>
+
   <!-- profile banner + user info -->
   <section class="profile-header">
     <div class="profile-header__banner">
-      <svg class="banner-columns" viewBox="0 0 1400 260" preserveAspectRatio="xMidYMax slice">
+      <svg class="banner-columns" viewBox="0 0 1400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <linearGradient id="bannerFade" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#0b0b0c" stop-opacity="0"/>
@@ -148,35 +161,35 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
 
     <div class="profile-header__content">
       <div class="profile-avatar" id="avatar">
-        <img src="<%= profile.avatar %>" alt="Profile picture" id="avatarImg" onerror="this.style.display='none'">
+        <% if (profile.avatar) { %><img src="<%= profile.avatar %>" alt="Profile picture" id="avatarImg"><% } %>
         <span id="avatarInitial"><%= profile.name.charAt(0).toUpperCase() %></span>
       </div>
 
       <div class="profile-info">
         <h1 id="profileName"><%= profile.name %></h1>
         <p class="profile-handle" id="profileHandle">@<%= profile.handle %></p>
-        <p class="profile-bio" id="profileBio"><%= profile.bio %></p>
+        <p class="profile-bio" id="profileBio"><%= profile.bio || 'No bio yet.' %></p>
         <div class="profile-meta">
           <span class="meta-item">
-            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="9.5" r="2.3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="9.5" r="2.3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
             <span id="profileLocation"><%= profile.location %></span>
           </span>
           <span class="meta-dot">•</span>
           <span class="meta-item">
-            <svg viewBox="0 0 24 24" width="14" height="14"><rect x="3.5" y="5" width="17" height="16" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.5"/></svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.5"/></svg>
             Joined <span id="profileJoined"><%= profile.joined %></span>
           </span>
         </div>
       </div>
 
-      <button class="btn btn--ghost profile-edit-btn" id="editProfileBtn">
-        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M14.7 4.3l5 5L8.5 20.5 3 21.5l1-5.5L14.7 4.3z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
+      <button type="button" class="btn btn--ghost profile-edit-btn" id="editProfileBtn">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14.7 4.3l5 5L8.5 20.5 3 21.5l1-5.5L14.7 4.3z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
         Edit Profile
       </button>
     </div>
   </section>
 
-  <!-- stats cards -->
+  <!-- stats -->
   <section class="stats-bar" id="statsBar">
     <div class="stat-card">
       <span class="stat-value" id="statVisited"><%= visitedCount %></span>
@@ -196,23 +209,24 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
     </div>
   </section>
 
-  <!-- tab buttons -->
+  <!-- tabs -->
   <nav class="tabs" id="profileTabs">
-    <button class="tab is-active" data-tab="overview">Overview</button>
-    <button class="tab" data-tab="visited">Visited</button>
-    <button class="tab" data-tab="events">Attended Events</button>
-    <button class="tab" data-tab="reviews">Reviews</button>
-    <button class="tab" data-tab="lists">Lists</button>
+    <button type="button" class="tab is-active" data-tab="overview">Overview</button>
+    <button type="button" class="tab" data-tab="visited">Visited</button>
+    <button type="button" class="tab" data-tab="events">Attended Events</button>
+    <button type="button" class="tab" data-tab="reviews">Reviews</button>
+    <button type="button" class="tab" data-tab="lists">Lists</button>
+    <button type="button" class="tab" data-tab="submissions">Submissions</button>
+    <button type="button" class="tab" data-tab="settings">Settings</button>
   </nav>
 
-  <!-- tab content -->
   <section class="tab-panels">
 
-    <!-- overview tab -->
+    <!-- overview -->
     <div class="tab-panel is-active" id="panel-overview">
       <div class="panel-heading">
         <h2>Recent Activity</h2>
-        <span class="panel-sub">This session</span>
+        <span class="panel-sub">Latest first</span>
       </div>
       <ul class="activity-feed" id="activityFeed">
         <% feedItems.forEach(function (item) {
@@ -228,7 +242,7 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
       </ul>
     </div>
 
-    <!-- visited tab -->
+    <!-- visited -->
     <div class="tab-panel" id="panel-visited">
       <div class="panel-heading">
         <h2>Visited Places</h2>
@@ -240,9 +254,10 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
           <%- placeCardHtml(p) %>
         <% }) %>
       </div>
+      <p class="empty-state" <%= places.some(function (p) { return p.status === "visited"; }) ? 'hidden' : '' %>>No visited places yet. Open a place and tap "Visited".</p>
     </div>
 
-    <!-- attended events tab -->
+    <!-- attended events -->
     <div class="tab-panel" id="panel-events">
       <div class="panel-heading">
         <h2>Attended Events</h2>
@@ -255,7 +270,7 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
       <p class="empty-state" <%= attendedEvents.length ? 'hidden' : '' %>>No attended events yet — mark an event as attended from its page once it's over.</p>
     </div>
 
-    <!-- reviews tab -->
+    <!-- reviews -->
     <div class="tab-panel" id="panel-reviews">
       <div class="panel-heading">
         <h2>My Reviews</h2>
@@ -275,9 +290,10 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
         </li>
         <% }) %>
       </ul>
+      <p class="empty-state" <%= reviews.length ? 'hidden' : '' %>>You haven't written any reviews yet.</p>
     </div>
 
-    <!-- lists tab -->
+    <!-- lists -->
     <div class="tab-panel" id="panel-lists">
       <div class="panel-heading">
         <h2>My Lists</h2>
@@ -285,17 +301,17 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
 
       <div class="lists-toolbar">
         <div class="filter-pills" id="filterPills">
-          <button class="pill is-active" data-filter="all">All</button>
-          <button class="pill" data-filter="favorite">
-            <svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 20.5s-7.5-4.7-7.5-10.2A4.5 4.5 0 0 1 12 6.9a4.5 4.5 0 0 1 7.5 3.4C19.5 15.8 12 20.5 12 20.5z" fill="currentColor"/></svg>
+          <button type="button" class="pill is-active" data-filter="all">All</button>
+          <button type="button" class="pill" data-filter="favorite">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-7.5-10.2A4.5 4.5 0 0 1 12 6.9a4.5 4.5 0 0 1 7.5 3.4C19.5 15.8 12 20.5 12 20.5z" fill="currentColor"/></svg>
             Favorites
           </button>
-          <button class="pill" data-filter="wishlist">
-            <svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 3.5h12v17l-6-3.6-6 3.6v-17z" fill="currentColor"/></svg>
+          <button type="button" class="pill" data-filter="wishlist">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 3.5h12v17l-6-3.6-6 3.6v-17z" fill="currentColor"/></svg>
             Want to Visit
           </button>
-          <button class="pill" data-filter="visited">
-            <svg viewBox="0 0 24 24" width="12" height="12"><path d="M4 12.5l5 5 11-11" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <button type="button" class="pill" data-filter="visited">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M4 12.5l5 5 11-11" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Visited
           </button>
         </div>
@@ -311,11 +327,11 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
             </select>
           </label>
           <div class="view-switch" id="viewSwitch">
-            <button class="view-btn is-active" data-view="grid">
-              <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/></svg>
+            <button type="button" class="view-btn is-active" data-view="grid" aria-label="Grid view">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/></svg>
             </button>
-            <button class="view-btn" data-view="list">
-              <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4.5" width="18" height="3" rx="1" fill="currentColor"/><rect x="3" y="10.5" width="18" height="3" rx="1" fill="currentColor"/><rect x="3" y="16.5" width="18" height="3" rx="1" fill="currentColor"/></svg>
+            <button type="button" class="view-btn" data-view="list" aria-label="List view">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="18" height="3" rx="1" fill="currentColor"/><rect x="3" y="10.5" width="18" height="3" rx="1" fill="currentColor"/><rect x="3" y="16.5" width="18" height="3" rx="1" fill="currentColor"/></svg>
             </button>
           </div>
         </div>
@@ -329,16 +345,94 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
       <p class="empty-state" id="listsEmpty" hidden>Nothing here yet - save a place to start this list.</p>
     </div>
 
+        <!-- event submissions -->
+    <div class="tab-panel" id="panel-submissions">
+      <div class="panel-heading">
+        <h2>My Event Submissions</h2>
+        <span class="panel-sub">Latest first</span>
+      </div>
+      <ul class="submission-list">
+        <% submissions.forEach(function (s) { %>
+        <li class="submission-item">
+          <div>
+            <p class="submission-title">
+              <% if (s.status === 'approved') { %><a href="/event/<%= encodeURIComponent(s.slug) %>"><%= s.title %></a><% } else { %><%= s.title %><% } %>
+            </p>
+            <p class="submission-meta"><%= s.dates %> · submitted <%= s.submitted %></p>
+            <% if (s.status === 'rejected' && s.reason) { %><p class="submission-reason">Reason: <%= s.reason %></p><% } %>
+          </div>
+          <span class="submission-status submission-status--<%= s.status %>">
+            <%= s.status === 'approved' ? 'Approved' : (s.status === 'rejected' ? 'Not approved' : 'Under review') %>
+          </span>
+        </li>
+        <% }) %>
+      </ul>
+      <p class="empty-state" <%= submissions.length ? 'hidden' : '' %>>You haven't submitted any events yet.</p>
+    </div>
+
+    <!-- settings -->
+    <div class="tab-panel" id="panel-settings">
+      <div class="panel-heading">
+        <h2>Account Settings</h2>
+      </div>
+
+      <section class="settings-card">
+        <h3>Email</h3>
+        <p class="settings-text">
+          <%= profile.email %> —
+          <% if (profile.emailVerified) { %>
+            <span class="badge-ok">Verified</span>
+          <% } else { %>
+            <span class="badge-warn">Not verified</span>
+          <% } %>
+        </p>
+        <% if (!profile.emailVerified) { %>
+          <button type="button" class="btn btn--solid" data-resend-verification>Resend verification email</button>
+        <% } %>
+      </section>
+
+      <section class="settings-card">
+        <h3>Change password</h3>
+        <form id="changePasswordForm" class="settings-form">
+          <label class="field">
+            <span>Current password</span>
+            <input type="password" id="currentPassword" autocomplete="current-password" required>
+          </label>
+          <label class="field">
+            <span>New password (8–72 characters)</span>
+            <input type="password" id="newPassword" minlength="8" maxlength="72" autocomplete="new-password" required>
+          </label>
+          <label class="field">
+            <span>Confirm new password</span>
+            <input type="password" id="confirmNewPassword" minlength="8" maxlength="72" autocomplete="new-password" required>
+          </label>
+          <button type="submit" class="btn btn--solid">Update password</button>
+        </form>
+      </section>
+
+      <section class="settings-card settings-card--danger">
+        <h3>Delete account</h3>
+        <p class="settings-text">This permanently deletes your account, reviews, photos, lists and bookings. It cannot be undone.</p>
+        <form id="deleteAccountForm" class="settings-form">
+          <label class="field">
+            <span>Enter your password to confirm</span>
+            <input type="password" id="deletePassword" autocomplete="current-password" required>
+          </label>
+          <button type="submit" class="btn btn--danger">Delete my account</button>
+        </form>
+      </section>
+    </div>
+
   </section>
 </main>
 
 <!-- edit profile popup -->
 <div class="modal-backdrop" id="modalBackdrop" hidden>
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle">
     <div class="modal__header">
-      <h2>Edit Profile</h2>
-      <button class="icon-btn" id="modalClose">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <h2 id="editProfileTitle">Edit Profile</h2>
+      <button type="button" class="icon-btn" id="modalClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
     </div>
     <form id="editProfileForm" class="modal__body">
@@ -362,8 +456,7 @@ for (var ri = reviews.length - 1; ri >= 0; ri--) {
   </div>
 </div>
 
-<!-- small popup message after saving -->
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/js/profile.js"></script>
 </body>

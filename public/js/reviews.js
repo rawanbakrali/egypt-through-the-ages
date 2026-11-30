@@ -1,5 +1,6 @@
 (function () {
   const overlay = document.getElementById('reviewModalOverlay');
+  const dialog = document.getElementById('reviewModal');
   const closeBtn = document.getElementById('reviewModalClose');
   const cancelBtn = document.getElementById('reviewCancelBtn');
   const saveBtn = document.getElementById('reviewSaveBtn');
@@ -11,21 +12,30 @@
   const tagInput = document.getElementById('reviewTagInput');
   const tagChipsContainer = document.getElementById('reviewTagChips');
 
+  const MAX_TAGS = 10;
+  const MAX_PHOTOS = 6;
+
   let currentRating = 0;
-  let activeSubject = { type: 'place', id: null }; // type: 'place' | 'event'
-  let uploadedFiles = []; // { file, dataUrl } — dataUrl is just for local preview
+  let activeSubject = { type: 'place', id: null };  // what the review MODAL is writing about
+  let viewedSubject = { type: null, id: null };     // whose reviews are currently SHOWN
+  let uploadedFiles = [];                           // { file, dataUrl } (dataUrl only for preview)
   let reviewTags = [];
 
   const galleryGrid = document.getElementById('galleryGrid');
   const galleryEmptyMessage = document.getElementById('galleryEmptyMessage');
+  const toast = (msg) => { if (window.showToast) window.showToast(msg); };
 
-  // FETCH + RENDER REVIEWS FOR A PLACE OR EVENT (real backend)
+  const shortDate = (iso) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const fullDate = (iso) => iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }) : '';
 
+  // ---------- Load + render reviews for a place or event ----------
   async function refreshReviews(type, id) {
+    viewedSubject = { type, id };
     try {
-      const res = await fetch(`/reviews/${type}/${id}`);
+      const res = await fetch(`/reviews/${type}/${encodeURIComponent(id)}`);
       const data = await res.json();
       if (!data.success) return;
+      if (viewedSubject.type !== type || viewedSubject.id !== id) return; // user already moved on
 
       renderRating(data.summary);
       renderReviewList(data.reviews);
@@ -36,6 +46,14 @@
   }
   window.refreshPlaceReviews = (placeId) => refreshReviews('place', placeId);
   window.refreshEventReviews = (eventId) => refreshReviews('event', eventId);
+
+  // Called by the drawer when it switches place: wipes the old place's reviews/gallery/rating
+  window.clearPlaceReviews = function () {
+    viewedSubject = { type: null, id: null }; // also makes any still-loading response get ignored
+    renderRating(null);
+    renderReviewList([]);
+    renderGalleryFromReviews([]);
+  };
 
   function renderRating(summary) {
     const starsEl = document.querySelector('.stars');
@@ -66,44 +84,50 @@
     if (reviewEmptyMessage) reviewEmptyMessage.style.display = 'none';
 
     reviews.forEach((review) => {
-      const starsFilled = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
-
-      const photosHtml = (review.images && review.images.length > 0)
-        ? `<div class="review-card-photos">
-             ${review.images.map(url => `<img src="${url}" alt="Photo from ${review.username}'s review" class="review-card-photo">`).join('')}
-           </div>`
-        : '';
+      const username = review.username || 'Unknown';
+      const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+      const starsFilled = '★'.repeat(rating) + '☆'.repeat(5 - rating);
 
       const card = document.createElement('div');
       card.className = 'review-card';
+      // Every user-controlled value goes through escapeHtml
       card.innerHTML = `
         <div class="review-card-header">
-          <div class="review-avatar">${review.username.slice(0, 2).toUpperCase()}</div>
+          <div class="review-avatar">${escapeHtml(username.slice(0, 2).toUpperCase())}</div>
           <div class="review-card-meta">
-            <h4>${review.username}</h4>
+            <h4>${escapeHtml(username)}</h4>
             <span class="review-card-stars">${starsFilled}</span>
+            <time class="review-card-date" datetime="${escapeHtml(review.createdAt || '')}" title="${escapeHtml(fullDate(review.createdAt))}">${escapeHtml(shortDate(review.createdAt))}</time>
           </div>
         </div>
         <div class="review-card-tags">
-          ${review.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+          ${(review.tags || []).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('')}
         </div>
-        <p class="review-card-text">
-          ${review.reviewText || '(No written review provided.)'}
-        </p>
-        ${photosHtml}
+        <p class="review-card-text">${escapeHtml(review.reviewText || '(No written review provided.)')}</p>
       `;
 
-      card.querySelectorAll('.review-card-photo').forEach(img => {
-        img.addEventListener('click', () => openLightbox(img.src));
-      });
+      const photos = (review.images || []).map(safeUrl).filter(Boolean);
+      if (photos.length > 0) {
+        const wrap = document.createElement('div');
+        wrap.className = 'review-card-photos';
+        photos.forEach(url => {
+          const img = document.createElement('img');
+          img.className = 'review-card-photo';
+          img.src = url;
+          img.alt = `Photo from ${username}'s review`;
+          img.addEventListener('click', () => openLightbox(url));
+          wrap.appendChild(img);
+        });
+        card.appendChild(wrap);
+      }
 
-      // Show a delete option on the current user's own review, or on any review
-      // if the current user is an admin (moderation — e.g. removing abusive content).
+      // Own review → delete; admins can also remove anyone's (moderation)
       const isOwnReview = window.CURRENT_USER_ID && review.ownerId === window.CURRENT_USER_ID;
       const isAdminModerator = window.CURRENT_USER_ID && window.CURRENT_USER_ROLE === 'admin' && !isOwnReview;
 
       if (isOwnReview || isAdminModerator) {
         const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
         deleteBtn.className = 'review-delete-btn' + (isAdminModerator ? ' review-delete-btn--admin' : '');
         deleteBtn.textContent = isOwnReview ? 'Delete my review' : 'Remove review (admin)';
         deleteBtn.addEventListener('click', () => deleteReview(review.id, isAdminModerator));
@@ -120,15 +144,15 @@
       : 'Delete this review? This cannot be undone.';
     if (!confirm(confirmMessage)) return;
     try {
-      const res = await fetch(`/reviews/${reviewId}`, { method: 'DELETE' });
+      const res = await fetch(`/reviews/${encodeURIComponent(reviewId)}`, { method: 'DELETE' });
       const data = await res.json();
-      if (data.success && activeSubject.id) {
-        refreshReviews(activeSubject.type, activeSubject.id);
-      } else if (window.showToast) {
-        window.showToast(data.message || 'Failed to delete review.');
+      if (data.success) {
+        if (viewedSubject.id) refreshReviews(viewedSubject.type, viewedSubject.id);
+      } else {
+        toast(data.message || 'Failed to delete review.');
       }
     } catch (err) {
-      if (window.showToast) window.showToast('Network error — could not delete review.');
+      toast('Network error — could not delete review.');
     }
   }
 
@@ -136,7 +160,7 @@
     if (!galleryGrid) return;
     galleryGrid.querySelectorAll('img').forEach(img => img.remove());
 
-    const allImages = reviews.flatMap(r => r.images || []);
+    const allImages = reviews.flatMap(r => r.images || []).map(safeUrl).filter(Boolean);
     if (allImages.length === 0) {
       if (galleryEmptyMessage) galleryEmptyMessage.style.display = 'block';
       return;
@@ -152,6 +176,7 @@
     });
   }
 
+  // ---------- Photo viewer ----------
   const lightboxOverlay = document.getElementById('galleryLightboxOverlay');
   const lightboxImg = document.getElementById('galleryLightboxImg');
   const lightboxClose = document.getElementById('galleryLightboxClose');
@@ -162,8 +187,7 @@
     lightboxOverlay.classList.add('is-open');
   }
   function closeLightbox() {
-    if (!lightboxOverlay) return;
-    lightboxOverlay.classList.remove('is-open');
+    if (lightboxOverlay) lightboxOverlay.classList.remove('is-open');
   }
   if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
   if (lightboxOverlay) {
@@ -173,7 +197,7 @@
     if (e.key === 'Escape' && lightboxOverlay && lightboxOverlay.classList.contains('is-open')) closeLightbox();
   });
 
-  // REVIEW MODAL
+  // ---------- Review modal ----------
   function openReviewModal(type, id) {
     activeSubject = { type, id };
     currentRating = 0;
@@ -186,17 +210,21 @@
     updateStars(0);
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    if (window.A11y) window.A11y.open(dialog);
   }
   window.openReviewModal = openReviewModal;
 
   function closeReviewModal() {
+    if (!overlay.classList.contains('is-open')) return;
     overlay.classList.remove('is-open');
-    document.body.style.overflow = '';
+    document.body.style.overflow = document.querySelector('.monument-drawer.open') ? 'hidden' : '';
+    if (window.A11y) window.A11y.close(dialog);
   }
 
   function renderImagePreviews() {
     previewGrid.innerHTML = '';
     uploadedFiles.forEach((item, index) => {
+      if (!item.dataUrl) return; // still being read
       const el = document.createElement('div');
       el.className = 'review-image-preview-item';
       el.innerHTML = `
@@ -209,10 +237,15 @@
 
   imageInput.addEventListener('change', (e) => {
     const files = Array.from(e.target.files);
-    files.forEach((file) => {
+    const room = MAX_PHOTOS - uploadedFiles.length;
+    if (files.length > room) toast(`You can attach up to ${MAX_PHOTOS} photos.`);
+
+    files.slice(0, Math.max(room, 0)).forEach((file) => {
+      const item = { file, dataUrl: '' };
+      uploadedFiles.push(item);
       const reader = new FileReader();
       reader.onload = (event) => {
-        uploadedFiles.push({ file, dataUrl: event.target.result });
+        item.dataUrl = event.target.result;
         renderImagePreviews();
       };
       reader.readAsDataURL(file);
@@ -232,16 +265,29 @@
     reviewTags.forEach((tag, index) => {
       const chip = document.createElement('span');
       chip.className = 'review-tag-chip';
-      chip.innerHTML = `${tag} <button type="button" class="review-tag-remove-btn" data-index="${index}" aria-label="Remove tag">&times;</button>`;
+      chip.appendChild(document.createTextNode(tag + ' ')); // text node: never parsed as HTML
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'review-tag-remove-btn';
+      btn.dataset.index = index;
+      btn.setAttribute('aria-label', 'Remove tag');
+      btn.innerHTML = '&times;';
+      chip.appendChild(btn);
+
       tagChipsContainer.appendChild(chip);
     });
   }
 
   function addTagFromInput() {
-    const value = tagInput.value.trim().replace(/,$/, '');
+    const value = tagInput.value.trim().replace(/,$/, '').slice(0, 30);
     if (value && !reviewTags.includes(value)) {
-      reviewTags.push(value);
-      renderTagChips();
+      if (reviewTags.length >= MAX_TAGS) {
+        toast(`You can add up to ${MAX_TAGS} tags.`);
+      } else {
+        reviewTags.push(value);
+        renderTagChips();
+      }
     }
     tagInput.value = '';
   }
@@ -284,39 +330,44 @@
     if (e.key === 'Escape' && overlay.classList.contains('is-open')) closeReviewModal();
   });
 
-  // SAVE — real upload + real review creation
+  // ---------- Save: upload photos (shrunk first), then create the review ----------
   saveBtn.addEventListener('click', async () => {
     if (currentRating === 0) {
-      if (window.showToast) window.showToast('Please select a star rating before saving.');
+      toast('Please select a star rating before saving.');
       return;
     }
     if (!activeSubject.id) return;
+    if (tagInput.value.trim()) addTagFromInput();
 
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';
 
     try {
-      // Upload any attached photos first, collecting their real server URLs
       const imageUrls = [];
+      let failedUploads = 0;
+      let lastUploadError = '';
+
       for (const item of uploadedFiles) {
+        const prepared = window.prepareImageForUpload ? await window.prepareImageForUpload(item.file) : item.file;
         const formData = new FormData();
-        formData.append('image', item.file);
-        const uploadRes = await fetch('/upload', { method: 'POST', body: formData });
-        const uploadData = await uploadRes.json();
-        if (uploadData.success) imageUrls.push(uploadData.url);
+        formData.append('image', prepared);
+        try {
+          const uploadRes = await fetch('/upload', { method: 'POST', body: formData });
+          const uploadData = await uploadRes.json();
+          if (uploadData.success) {
+            imageUrls.push(uploadData.url);
+          } else {
+            failedUploads++;
+            lastUploadError = uploadData.message || '';
+          }
+        } catch (err) {
+          failedUploads++;
+        }
       }
 
-      const payload = {
-        rating: currentRating,
-        reviewText: textarea.value.trim(),
-        tags: reviewTags,
-        images: imageUrls
-      };
-      if (activeSubject.type === 'event') {
-        payload.eventId = activeSubject.id;
-      } else {
-        payload.placeId = activeSubject.id;
-      }
+      const payload = { rating: currentRating, reviewText: textarea.value.trim(), tags: reviewTags, images: imageUrls };
+      if (activeSubject.type === 'event') payload.eventId = activeSubject.id;
+      else payload.placeId = activeSubject.id;
 
       const res = await fetch('/reviews', {
         method: 'POST',
@@ -326,14 +377,17 @@
       const data = await res.json();
 
       if (!data.success) {
-        if (window.showToast) window.showToast(data.message || 'Failed to save review.');
+        toast(data.message || 'Failed to save review.');
         return;
       }
 
       closeReviewModal();
       refreshReviews(activeSubject.type, activeSubject.id);
+      if (failedUploads > 0) {
+        toast(`Review saved, but ${failedUploads} photo${failedUploads === 1 ? '' : 's'} couldn't be uploaded${lastUploadError ? ': ' + lastUploadError : '.'}`);
+      }
     } catch (err) {
-      if (window.showToast) window.showToast('Network error — could not save review.');
+      toast('Network error — could not save review.');
     } finally {
       saveBtn.disabled = false;
       saveBtn.textContent = 'Save Review';

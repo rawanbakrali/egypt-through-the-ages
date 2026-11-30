@@ -12,9 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }).addTo(map);
 
     // 3. Tile Layer: Using CartoDB Positron (light monochrome) for a perfect editorial base
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=cb1_4lsf_1_1104bd9a5e2a185e8a6f7eed', {
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
-    }).addTo(map);
+   cartoTiles('light_all').addTo(map);
 
     // Maps each landmark's short era code to the real era route slug used by /era/:slug
     // (see data/eras.js keys / views/partials/era-strip.ejs for the canonical slugs).
@@ -27,37 +25,12 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // 4. Data Set for Era Landmarks
-    const locations = [
-        {
-            name: "Giza Pyramids",
-            era: "ancient",
-            color: "#F59E0B", // Orange
-            coords: [29.9792, 31.1342]
-        },
-        {
-            name: "Lighthouse of Alexandria",
-            era: "greco",
-            color: "#2563EB", // Blue
-            coords: [31.2139, 29.8850]
-        },
-        {
-            name: "The Hanging Church",
-            era: "coptic",
-            color: "#7C3AED", // Purple
-            coords: [30.0053, 31.2301]
-        },
-        {
-            name: "Al-Azhar Mosque",
-            era: "islamic",
-            color: "#16A34A", // Green
-            coords: [30.0457, 31.2627]
-        },
-        {
-            name: "Cairo Tower",
-            era: "modern",
-            color: "#64748B", // Gray
-            coords: [30.0459, 31.2243]
-        }
+        const locations = [
+        { name: "Great Pyramid of Giza", era: "ancient", color: "#F59E0B", coords: [29.9792, 31.1342] },
+        { name: "Roman Amphitheatre of Alexandria", era: "greco", color: "#2563EB", coords: [31.1990, 29.9053] },
+        { name: "Hanging Church", era: "coptic", color: "#7C3AED", coords: [30.0056, 31.2303] },
+        { name: "Al-Azhar Mosque", era: "islamic", color: "#16A34A", coords: [30.0457, 31.2627] },
+        { name: "Cairo Tower", era: "modern", color: "#64748B", coords: [30.0459, 31.2243] }
     ];
 
     // 5. Generate and Add Markers

@@ -1116,3 +1116,43 @@ button {
     justify-content: space-between;
   }
 }
+
+.verify-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin-top: 20px; padding: 14px 18px; border: 1px solid #6b5a1e; background: #1c1808;
+  color: #E8D48A; border-radius: 14px; font-size: 13.5px;
+}
+.verify-banner strong { color: #F5F5F5; }
+
+.settings-card { background: #111111; border: 1px solid #262626; border-radius: 18px; padding: 22px 24px; margin-bottom: 18px; max-width: 560px; }
+.settings-card h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 18px; margin: 0 0 8px; color: #F5F5F5; }
+.settings-text { color: #B7B7B7; font-size: 13.5px; margin: 0 0 14px; }
+.settings-form { display: flex; flex-direction: column; gap: 14px; }
+.settings-card .field { color: #B7B7B7; }
+.settings-card .field input { background: #171717; border: 1px solid #262626; color: #F5F5F5; }
+.settings-card .field input:focus { border-color: #F5F5F5; }
+.settings-card--danger { border-color: #4a1d1d; }
+.settings-card--danger h3 { color: #f87171; }
+.badge-ok { color: #4ade80; font-weight: 600; }
+.badge-warn { color: #facc15; font-weight: 600; }
+.btn--danger { background: #dc2626; color: #fff; }
+.btn--danger:hover { background: #b91c1c; }
+.btn[disabled] { opacity: 0.6; cursor: not-allowed; }
+
+@media (max-width: 600px) {
+  .settings-card { padding: 18px 16px; }
+  .settings-form .btn, .verify-banner .btn { width: 100%; justify-content: center; }
+  .settings-card .field input { font-size: 16px; } /* stops iOS zooming into the field */
+}
+
+.submission-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.submission-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; background: #111111; border: 1px solid #262626; border-radius: 16px; padding: 16px 18px; }
+.submission-title { font-size: 15px; font-weight: 600; color: #F5F5F5; margin: 0 0 4px; }
+.submission-title a { text-decoration: underline; }
+.submission-meta { font-size: 12px; color: #8A8A8A; margin: 0; }
+.submission-reason { font-size: 13px; color: #fca5a5; margin: 8px 0 0; }
+.submission-status { flex-shrink: 0; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid; }
+.submission-status--pending { color: #facc15; border-color: #6b5a1e; }
+.submission-status--approved { color: #4ade80; border-color: #14532d; }
+.submission-status--rejected { color: #f87171; border-color: #7f1d1d; }
+@media (max-width: 600px) { .submission-item { flex-direction: column; } }

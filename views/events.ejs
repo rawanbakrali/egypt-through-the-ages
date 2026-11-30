@@ -1,15 +1,10 @@
-<!--
-  views/events.ejs — route: GET /events
-  Expects: `events` (array, all approved events from data/events.js)
--->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Events — Egypt Through the Ages</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <%- include('partials/head', { description: "Official performances, business happenings and community gatherings connected to Egypt's historical sites." }) %>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/events.css">
   <link rel="stylesheet" href="/css/drawer.css">
@@ -30,15 +25,15 @@
     </div>
   </header>
 
-  <!-- 2. Events (filters + all events grid) -->
+  <main>
   <section class="events-filters">
-    <div class="filter-group" id="typeFilters">
-      <button class="filter-pill is-active" data-filter="all">All</button>
-      <button class="filter-pill" data-filter="official">Official</button>
-      <button class="filter-pill" data-filter="business">Business</button>
-      <button class="filter-pill" data-filter="community">Community</button>
+    <div class="filter-group" id="typeFilters" role="group" aria-label="Filter events by type">
+      <button type="button" class="filter-pill is-active" data-filter="all">All</button>
+      <button type="button" class="filter-pill" data-filter="official">Official</button>
+      <button type="button" class="filter-pill" data-filter="business">Business</button>
+      <button type="button" class="filter-pill" data-filter="community">Community</button>
     </div>
-    <button class="btn btn--secondary" id="openSubmitEvent">Submit an Event</button>
+    <button type="button" class="btn btn--secondary require-auth" data-auth-label="submit an event" id="openSubmitEvent">Submit an Event</button>
   </section>
 
   <section class="events-grid-section">
@@ -51,12 +46,11 @@
 
     <p class="events-empty" id="eventsEmpty" hidden>
       No events match this filter yet — check back soon, or
-      <a href="#" id="eventsEmptySubmitLink">submit one of your own</a>.
+      <a href="#" class="require-auth" data-auth-label="submit an event" id="eventsEmptySubmitLink">submit one of your own</a>.
     </p>
   </section>
 
-  <!-- 3. Featured events -->
-  <% const featured = events.filter(e => e.featured); %>
+  <% const featured = events.filter(e => e.featured && !eventHasEnded(e)); %>
   <% if (featured.length) { %>
   <section class="events-featured">
     <h2 class="section-title">Featured</h2>
@@ -68,7 +62,6 @@
   </section>
   <% } %>
 
-  <!-- 4. Map -->
   <section class="events-map-section">
     <h2 class="section-title">Map of Events</h2>
     <div class="events-map-wrap">
@@ -77,24 +70,27 @@
         <span><i style="background:#2563EB"></i> Business</span>
         <span><i style="background:#16A34A"></i> Community</span>
       </div>
-      <div class="events-map" id="eventsMap"></div>
+      <div class="events-map" id="eventsMap" aria-label="Map of events"></div>
     </div>
   </section>
+  </main>
 
   <script id="eventsMapData" type="application/json">
-    <%- JSON.stringify(events.map(e => ({
-      slug: e.slug, title: e.title, type: e.type,
-      lat: e.coordinates.lat, lng: e.coordinates.lng
-    }))) %>
+    <%- safeJson(events
+      .filter(e => e.coordinates && typeof e.coordinates.lat === 'number' && typeof e.coordinates.lng === 'number')
+      .map(e => ({
+        slug: e.slug, title: e.title, type: e.type,
+        coordinates: { lat: e.coordinates.lat, lng: e.coordinates.lng }
+      }))) %>
   </script>
 
   <%- include('partials/event-submission-modal') %>
   <%- include('partials/auth-modal') %>
   <%- include('partials/chatbot') %>
-
   <%- include('partials/footer') %>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/toast.js"></script>
   <script src="/js/events.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/auth-guard.js"></script>

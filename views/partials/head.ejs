@@ -1,0 +1,30 @@
+<%
+  const _site = (typeof siteUrl !== 'undefined' && siteUrl) ? siteUrl : '';
+  const _title = (typeof title !== 'undefined' && title) ? title : 'Egypt Through the Ages';
+  const _desc = ((typeof description !== 'undefined' && description) ? String(description) : 'An interactive historical atlas of Egypt: explore the Ancient, Greco-Roman, Coptic, Islamic and Modern eras with maps, monuments, reviews and events.')
+    .replace(/\s+/g, ' ').trim().slice(0, 160);
+  const _img = (typeof image !== 'undefined' && image) ? image : '/assets/hero/pyramids-hero.jpg';
+  const _abs = (u) => /^https?:\/\//i.test(u) ? u : _site + u;
+  const _noindex = (typeof noindex !== 'undefined' && noindex);
+  const _path = (typeof canonicalPath !== 'undefined' && canonicalPath) ? canonicalPath : '';
+  const _fonts = (typeof fonts === 'undefined') || fonts;
+%>
+<% if (_fonts) { %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap">
+<% } %>
+<meta name="description" content="<%= _desc %>">
+<% if (_noindex) { %>
+<meta name="robots" content="noindex, nofollow">
+<% } else if (_site && _path) { %>
+<link rel="canonical" href="<%= _site + _path %>">
+<% } %>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Egypt Through the Ages">
+<meta property="og:title" content="<%= _title %>">
+<meta property="og:description" content="<%= _desc %>">
+<meta property="og:image" content="<%= _abs(_img) %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M32 12 54 50H10Z' fill='%23D4AF37'/%3E%3C/svg%3E">

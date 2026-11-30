@@ -1,14 +1,5 @@
-const { body, validationResult } = require('express-validator');
-function handleValidationErrors(req, res, next) {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-        return res.status(400).json({
-            success: false,
-            message: errors.array()[0].msg // show the first validation error
-        });
-    }
-    next();
-}
+const { body, param } = require('express-validator');
+const { handleValidationErrors } = require('../errorHandlers');
 
 const registerRules = [
     body('username')
@@ -18,10 +9,12 @@ const registerRules = [
     body('email')
         .trim()
         .notEmpty().withMessage('Email is required.')
-        .isEmail().withMessage('Please enter a valid email address.'),
+        .isEmail().withMessage('Please enter a valid email address.')
+        .isLength({ max: 254 }).withMessage('Email is too long.'),
     body('password')
         .notEmpty().withMessage('Password is required.')
-        .isLength({ min: 8 }).withMessage('Password must be at least 8 characters.'),
+        // bcrypt silently ignores everything after 72 bytes
+        .isLength({ min: 8, max: 72 }).withMessage('Password must be between 8 and 72 characters.'),
     body('confirmPassword')
         .notEmpty().withMessage('Please confirm your password.')
 ];
@@ -33,6 +26,25 @@ const loginRules = [
         .isEmail().withMessage('Please enter a valid email address.'),
     body('password')
         .notEmpty().withMessage('Password is required.')
+        .isLength({ max: 1000 }).withMessage('Password is too long.')
+];
+
+const forgotPasswordRules = [
+    body('email')
+        .trim()
+        .notEmpty().withMessage('Email is required.')
+        .isEmail().withMessage('Please enter a valid email address.')
+];
+
+const resetPasswordRules = [
+    param('token')
+        .matches(/^[a-f0-9]{64}$/).withMessage('This reset link is invalid or has expired.'),
+    body('password')
+        .notEmpty().withMessage('Password is required.')
+        .isLength({ min: 8, max: 72 }).withMessage('Password must be between 8 and 72 characters.'),
+    body('confirmPassword')
+        .notEmpty().withMessage('Please confirm your password.')
+        .custom((value, { req }) => value === req.body.password).withMessage('Passwords do not match.')
 ];
 
 const updateAccountRules = [
@@ -43,10 +55,19 @@ const updateAccountRules = [
     body('email')
         .optional({ checkFalsy: true })
         .trim()
-        .isEmail().withMessage('Please enter a valid email address.'),
+        .isEmail().withMessage('Please enter a valid email address.')
+        .isLength({ max: 254 }).withMessage('Email is too long.'),
     body('newPassword')
         .optional({ checkFalsy: true })
-        .isLength({ min: 8 }).withMessage('New password must be at least 8 characters.')
+        .isLength({ min: 8, max: 72 }).withMessage('New password must be between 8 and 72 characters.'),
+    body('bio')
+        .optional({ checkFalsy: true })
+        .trim()
+        .isLength({ max: 160 }).withMessage('Bio must be 160 characters or fewer.'),
+    body('location')
+        .optional({ checkFalsy: true })
+        .trim()
+        .isLength({ max: 60 }).withMessage('Location must be 60 characters or fewer.')
 ];
 
 const deleteAccountRules = [
@@ -58,6 +79,8 @@ module.exports = {
     handleValidationErrors,
     registerRules,
     loginRules,
+    forgotPasswordRules,
+    resetPasswordRules,
     updateAccountRules,
     deleteAccountRules
 };

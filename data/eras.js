@@ -36,10 +36,10 @@ module.exports = {
         blurb: "Fortresses that defended Islamic Egypt"
       },
       {
-        key: "art-culture",
-        label: "Art & Culture",
-        image: "/assets/eras/art&culture.jpg",
-        blurb: "Calligraphy, crafts, music and traditions"
+        key: "museums",
+        label: "Museums",
+        image: "/assets/eras/art&culture.jpg", 
+        blurb: "Collections and historic houses preserving Islamic Egypt's art and heritage"
       }
     ],
 
@@ -281,73 +281,51 @@ module.exports = {
         }
       ],
 
-      "art-culture": [
+            museums: [
         {
-          name: "Islamic Calligraphy",
-          interactive: false,
+          name: "Museum of Islamic Art",
           location: "Cairo",
-          fullLocation: "Cairo, Egypt",
-          image: "/assets/eras/calligraphy.jpg",
-          thumbnails: ["/assets/eras/calligraphy-thumb1.jpg"],
-          desc: "The art of Arabic script has adorned mosques, manuscripts, and monuments across Egypt for over a thousand years.",
-          tags: ["Art Form", "Calligraphy"],
+          fullLocation: "Bab al-Khalq, Cairo, Egypt",
+          image: "/assets/eras/museum-islamic-art-main.jpg",
+          thumbnails: [],
+          desc: "One of the world's great collections of Islamic art, housed in a neo-Mamluk building in the heart of Cairo.",
+          history: "The museum began in 1881 as the Museum of Arab Art, created to protect carved woodwork, metalwork, ceramics and other objects that were being removed from Cairo's historic mosques and houses. Its present neo-Mamluk building at Bab al-Khalq opened in 1903. Today its halls display manuscripts, glass, textiles, lamps, ceramics and calligraphy from across the Islamic world, arranged by period and dynasty. The museum was badly damaged by a car bomb at the nearby police headquarters in 2014, then restored and reopened in 2017.",
+          tags: ["Museum", "Islamic Art"],
           quickFacts: {
-            built: "Practiced since 7th century",
-            founder: "N/A — traditional art form",
-            style: "Kufic, Naskh, Thuluth",
-            function: "Decorative & Religious Art"
+            built: "Collection 1881; building 1903",
+            founder: "Egyptian government (Khedivial era)",
+            style: "Neo-Mamluk",
+            function: "Museum"
           },
           visitorInfo: {
-            hours: "Workshops vary by location",
-            bestTime: "Anytime",
+            hours: "Check current opening hours before visiting",
+            bestTime: "Morning",
             dressCode: "Casual",
-            entryFee: "Varies by workshop"
+            entryFee: "Check current ticket prices"
           }
         },
         {
-            name: "Ramadan",
-            interactive: false,
-            location: "Cairo",
-            fullLocation: "Cairo, Egypt",
-            image: "/assets/eras/ramadan-main.jpg",
-            thumbnails: ["/assets/eras/ramadan-thumb1.jpg"],
-            desc: "The Islamic holy month of fasting, prayer, and reflection, observed each year according to the lunar calendar and marked across Egypt by lantern-lit streets, communal iftars, and nightly prayers.",
-            tags: ["Religious Observance", "Tradition"],
-            quickFacts: {
-              built: "Observed since 610 CE",
-              founder: "N/A — religious observance",
-              style: "Islamic Lunar Calendar",
-              function: "Month of Fasting & Reflection"
-            },
-            visitorInfo: {
-              hours: "Varies — observed throughout the month",
-              bestTime: "Evening, after Iftar",
-              dressCode: "Modest clothing recommended",
-              entryFee: "N/A"
-            }
-          },
-        {
-          name: "Sufi Music & Traditions",
-          interactive: false,
+          name: "Gayer-Anderson Museum",
           location: "Cairo",
-          fullLocation: "Cairo, Egypt",
-          image: "/assets/eras/sufi-music.jpg",
-          thumbnails: ["/assets/eras/sufi-thumb1.jpg"],
-          desc: "Devotional music and Sufi traditions that have echoed through Egypt's mosques and festivals for centuries.",
-          tags: ["Music", "Sufi Tradition"],
+          fullLocation: "Beside the Mosque of Ibn Tulun, Cairo, Egypt",
+          image: "/assets/eras/gayer-anderson-main.jpg",
+          thumbnails: [],
+          desc: "Two joined Ottoman-era houses beside the Mosque of Ibn Tulun, furnished as a rich Cairene home.",
+          history: "Two Ottoman-era houses, one dating to 1540 and the other to 1631, were joined by a bridge beside the Mosque of Ibn Tulun. In the 1930s the British army officer and collector Robert Gayer-Anderson restored them and filled them with furniture, carpets, carved wooden screens and art from across the Islamic world. He lived there until 1942, when he gave the house and its collection to Egypt. Its rooms, including the Damascus Room and the Persian Room, show how wealthy families lived in Ottoman Cairo, and the house was also a filming location for the 1977 James Bond film The Spy Who Loved Me.",
+          tags: ["Museum", "Historic House", "Ottoman"],
           quickFacts: {
-            built: "Practiced since medieval era",
-            founder: "N/A — traditional practice",
-            style: "Sufi Devotional",
-            function: "Spiritual & Cultural Practice"
+            built: "1540 and 1631",
+            founder: "Ottoman-era Cairene families; restored by Robert Gayer-Anderson",
+            style: "Ottoman domestic",
+            function: "House museum"
           },
           visitorInfo: {
-            hours: "Performance schedules vary",
-            bestTime: "Religious festivals",
-            dressCode: "Modest clothing recommended",
-            entryFee: "Varies by event"
+            hours: "Check current opening hours before visiting",
+            bestTime: "Morning",
+            dressCode: "Casual, modest clothing recommended",
+            entryFee: "Check current ticket prices"
           }
-        }
+        },
       ]
     },
 
@@ -912,7 +890,7 @@ module.exports = {
           image: "/assets/eras/dendera-main.jpg",
           thumbnails: ["/assets/eras/dendera-thumb1.jpg"],
           desc: "One of the best-preserved temple complexes in Egypt, dedicated to the goddess Hathor, with a famous astronomical ceiling relief.",
-          history: "The current temple at Dendera was built between 54 BCE and 60 CE under the late Ptolemaic and early Roman periods, though the site itself was considered sacred to the goddess Hathor for thousands of years before, with earlier structures dating back to the Old Kingdom. Its ceiling features an elaborate astronomical relief depicting the constellations and zodiac, a copy of which is now displayed in the Louvre after the original was controversially removed in the 19th century. Because it was built relatively late in Egyptian history and buried under sand for centuries afterward, Dendera survives today as one of the most completely preserved temple complexes in the country.",
+          history: "The current temple at Dendera was built between 54 BCE and 60 CE under the late Ptolemaic and early Roman periods, though the site itself was considered sacred to the goddess Hathor for thousands of years before, with earlier structures dating back to the Old Kingdom. Its ceiling features an elaborate astronomical relief depicting the constellations and zodiac, the original of which was controversially removed in the 19th century and is now displayed in the Louvre, while a replica remains at the temple. Because it was built relatively late in Egyptian history and buried under sand for centuries afterward, Dendera survives today as one of the most completely preserved temple complexes in the country.",
           tags: ["Temple", "Ptolemaic/Roman"],
           quickFacts: {
             built: "c. 54 BCE – 60 CE",
@@ -953,7 +931,7 @@ module.exports = {
           }
         },
         {
-          name: " Kom al-Shoqafa ",
+          name: "Kom el-Dikka Lecture Halls",
           location: "Alexandria",
           fullLocation: "Alexandria, Egypt",
           image: "/assets/eras/kom-al-shoqafa-main.jpg",
@@ -1006,7 +984,7 @@ module.exports = {
           image: "/assets/eras/bibliotheca-main.jpg",
           thumbnails: ["/assets/eras/bibliotheca-thumb1.jpg"],
           desc: "A modern library and museum built near the site of the ancient Library of Alexandria, commemorating its legacy as a center of learning.",
-          history: "Opened in 2002, the Bibliotheca Alexandrina was built near the estimated site of the ancient Library of Alexandria, one of the most famous and consequential libraries of the ancient world, believed to have been destroyed through a combination of fires, neglect, and political upheaval over several centuries. Rather than attempting to reconstruct the original, the modern library was conceived as a deliberate act of cultural revival, an international collaboration led by UNESCO and the Egyptian government to reestablish Alexandria as a center of learning. Its striking discshaped building and adjoining museums now host millions of books alongside exhibitions on Alexandria's ancient intellectual legacy.",
+          history: "Opened in 2002, the Bibliotheca Alexandrina was built near the estimated site of the ancient Library of Alexandria, one of the most famous and consequential libraries of the ancient world, believed to have been destroyed through a combination of fires, neglect, and political upheaval over several centuries. Rather than attempting to reconstruct the original, the modern library was conceived as a deliberate act of cultural revival, an international collaboration led by UNESCO and the Egyptian government to reestablish Alexandria as a center of learning. Its striking disc-shaped building and adjoining museums now host millions of books alongside exhibitions on Alexandria's ancient intellectual legacy.",
           tags: ["Museum", "Library"],
           quickFacts: {
             built: "2002 CE",
@@ -1084,10 +1062,7 @@ module.exports = {
     architecture: {
       image: "/assets/eras/greco-roman-architecture.jpg",
       paragraph: "Greco-Roman architecture in Egypt blended classical Greek and Roman styles with traditional Egyptian forms. Temples continued to be built in an Egyptian style to honor local gods, while cities like Alexandria featured colonnaded streets, theaters, and monumental public buildings in the Hellenistic and Roman tradition. This fusion produced a unique visual language found nowhere else in the ancient world."
-    },
-
-    history: "The Catacombs of Kom el Shoqafa, carved into the rock beneath Alexandria in the 2nd century CE, are among the finest surviving examples of Greco-Roman funerary architecture in Egypt. Discovered by accident in 1900, the three-tiered underground necropolis blends Egyptian, Greek, and Roman artistic styles within a single space — sphinxes and Egyptian deities appear alongside Greek columns and Roman-style burial niches. The site served as a burial ground for Alexandria's mixed population for centuries, reflecting the cultural fusion that defined the city during this period."
-  },
+    }},
 
   coptic: {
     slug: "coptic",
@@ -1226,7 +1201,7 @@ module.exports = {
           image: "/assets/eras/st-catherine-main.jpg",
           thumbnails: ["/assets/eras/st-catherine-thumb1.jpg"],
           desc: "Built at the foot of Mount Sinai, this is one of the oldest working Christian monasteries in the world, home to an important collection of ancient manuscripts and icons.",
-          history: "Built in the 6th century CE by order of the Byzantine Emperor Justinian I, the Monastery of Saint Catherine sits at the base of Mount Sinai, traditionally identified as the site where Moses received the Ten Commandments. Its fortified walls have protected it from destruction for nearly 1,500 years, making it one of the oldest continuously functioning monasteries anywhere in the world. The monastery's library holds one of the most significant collections of ancient manuscripts outside the Vatican, including early biblical texts, and its unique protected status has been respected across centuries of changing rulers, including an edict of protection historically attributed to the Prophet Muhammad himself.",
+          history: "Built in the 6th century CE by order of the Byzantine Emperor Justinian I, the Monastery of Saint Catherine sits at the base of Mount Sinai, traditionally identified as the site where Moses received the Ten Commandments. Its fortified walls have protected it from destruction for nearly 1,500 years, making it one of the oldest continuously functioning monasteries anywhere in the world. The monastery's library holds one of the most significant collections of ancient manuscripts outside the Vatican, including early biblical texts, and its unique protected status has been respected across centuries of changing rulers, including an edict of protection historically attributed to the Prophet Muhammad himself. It belongs to the Greek Orthodox Church of Sinai rather than the Coptic Orthodox Church, and is included here as part of Egypt's wider early Christian heritage.",
           tags: ["Monastery", "UNESCO Site"],
           quickFacts: {
             built: "6th century CE",

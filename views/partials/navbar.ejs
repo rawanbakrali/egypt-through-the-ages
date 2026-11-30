@@ -1,6 +1,12 @@
-<nav class="navbar">
+<div id="appState" hidden
+     data-logged-in="<%= isLoggedIn ? 'true' : 'false' %>"
+     data-role="<%= currentUser ? currentUser.role : '' %>"
+     data-user-id="<%= currentUser ? currentUser.id : '' %>"></div>
+<script src="/js/common.js"></script>
+
+<nav class="navbar" aria-label="Main">
     <div class="nav-left">
-        <a href="/" class="logo-lockup">
+        <a href="/" class="logo-lockup" aria-label="Egypt Through the Ages, home">
             <span class="logo-main">EGYPT</span>
             <span class="logo-sub">THROUGH THE AGES</span>
         </a>
@@ -14,18 +20,17 @@
             <a href="#" class="nav-label" id="navSignInBtn">SIGN IN</a>
         <% } %>
         <a href="/about" class="nav-label">ABOUT</a>
-        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu">
-            <div class="hamburger-line"></div>
-            <div class="hamburger-line"></div>
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sideNavPanel">
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
         </button>
     </div>
 </nav>
 
-<!-- SIDE NAV PANEL -->
 <div class="side-nav-overlay" id="sideNavOverlay"></div>
-<aside class="side-nav-panel" id="sideNavPanel">
-    <button class="side-nav-close" id="sideNavClose" aria-label="Close menu">&times;</button>
-    <nav class="side-nav-links">
+<aside class="side-nav-panel" id="sideNavPanel" role="dialog" aria-modal="true" aria-label="Menu">
+    <button type="button" class="side-nav-close" id="sideNavClose" aria-label="Close menu">&times;</button>
+    <nav class="side-nav-links" aria-label="Menu">
         <a href="/" class="side-nav-link">Explore</a>
         <a href="/events" class="side-nav-link">Events</a>
         <a href="/about" class="side-nav-link">About</a>
@@ -37,81 +42,3 @@
         <% } %>
     </nav>
 </aside>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const signInBtn = document.getElementById('navSignInBtn');
-    if (signInBtn) {
-      signInBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        window.openAuthModal('login');
-      });
-    }
-
-    // Side nav panel open/close
-    const hamburgerBtn = document.getElementById('hamburgerBtn');
-    const sideNavOverlay = document.getElementById('sideNavOverlay');
-    const sideNavPanel = document.getElementById('sideNavPanel');
-    const sideNavClose = document.getElementById('sideNavClose');
-
-    function openSideNav() {
-      sideNavOverlay.classList.add('is-open');
-      sideNavPanel.classList.add('is-open');
-      document.body.style.overflow = 'hidden';
-    }
-    function closeSideNav() {
-      sideNavOverlay.classList.remove('is-open');
-      sideNavPanel.classList.remove('is-open');
-      document.body.style.overflow = '';
-    }
-
-    if (hamburgerBtn) hamburgerBtn.addEventListener('click', openSideNav);
-    if (sideNavClose) sideNavClose.addEventListener('click', closeSideNav);
-    if (sideNavOverlay) sideNavOverlay.addEventListener('click', closeSideNav);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSideNav();
-    });
-
-    // Side nav Sign In button
-    const sideNavSignInBtn = document.getElementById('sideNavSignInBtn');
-    if (sideNavSignInBtn) {
-      sideNavSignInBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        closeSideNav();
-        window.openAuthModal('login');
-      });
-    }
-
-    // Side nav Log Out button
-    const sideNavLogoutBtn = document.getElementById('sideNavLogoutBtn');
-    if (sideNavLogoutBtn) {
-      sideNavLogoutBtn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        await fetch('/logout', { method: 'POST' });
-        window.location.reload();
-      });
-    }
-  });
-</script>
-    <!-- Paste the hover-killer script right here -->
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('a[href]').forEach(link => {
-          const url = link.getAttribute('href');
-          if (url && !url.startsWith('#')) {
-            link.removeAttribute('href');
-            link.style.cursor = 'pointer';
-            link.addEventListener('click', (e) => {
-              e.preventDefault();
-              window.location.href = url;
-            });
-          }
-        });
-      });
-    </script>
-</body>
-</html>
-<script>
-  window.IS_LOGGED_IN = <%= isLoggedIn %>;
-  window.CURRENT_USER_ROLE = '<%= currentUser ? currentUser.role : "" %>';
-  window.CURRENT_USER_ID = '<%= currentUser ? currentUser.id : "" %>';
-</script>

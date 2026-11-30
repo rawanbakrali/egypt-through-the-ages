@@ -2,11 +2,17 @@
   "name": "egypt-through-the-ages",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "app.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node app.js",
-    "dev": "nodemon app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node --watch app.js",
+    "sync-indexes": "node scripts/syncIndexes.js",
+    "check-supabase": "node scripts/checkSupabase.js",
+    "setup-bucket": "node utils/setupSupabaseBucket.js",
+    "seed": "node scripts/seedPlaces.js"
   },
   "keywords": [],
   "author": "",
@@ -14,15 +20,21 @@
   "type": "commonjs",
   "dependencies": {
     "@supabase/supabase-js": "^2.112.1",
+    "@vercel/functions": "^3.11.4",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "ejs": "^6.0.1",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "express-validator": "^7.3.2",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.0",
     "multer": "^2.2.0",
     "nodemailer": "^9.0.4"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5"
   }
 }

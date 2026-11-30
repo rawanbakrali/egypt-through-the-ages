@@ -1,10 +1,12 @@
 const eras = require('../data/eras');
 const Place = require('./Place');
 
+const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
 async function flattenPlaces() {
-    const allPlaces = await Place.find({}).sort({ era: 1, category: 1 });
+    const allPlaces = await Place.find({}).sort({ era: 1, category: 1 }).lean();
     return allPlaces.map(place => {
-        const era = eras[place.era] || {};
+        const era = hasOwn(eras, place.era) ? eras[place.era] : {};
         const categoryInfo = (era.categories || []).find(c => c.key === place.category) || {};
         return {
             compositeId: place._id.toString(),
@@ -19,6 +21,9 @@ async function flattenPlaces() {
             coords: place.coords && place.coords.length === 2 ? place.coords : null,
             description: place.desc,
             history: place.history || '',
+            tags: place.tags || [],
+            embed3D: place.embed3D || '',
+            interactive: place.interactive !== false,
             quickFacts: place.quickFacts || {},
             visitorInfo: place.visitorInfo || {},
             status: place.status,
@@ -29,7 +34,7 @@ async function flattenPlaces() {
     });
 }
 
-// Builds a map of { eraSlug: { name, categories: [{key, label}] } }
+// { eraSlug: { name, categories: [{key, label}] } }
 function buildEraCategoryMap() {
     const map = {};
     Object.keys(eras).forEach(eraSlug => {

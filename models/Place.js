@@ -15,18 +15,11 @@ const placeSchema = new mongoose.Schema({
     status: { type: String, enum: ['published', 'draft'], default: 'published' },
     embed3D: String,
     coords: [Number], // [lat, lng]
-    quickFacts: {
-        built: String,
-        founder: String,
-        style: String,
-        function: String
-    },
-    visitorInfo: {
-        hours: String,
-        bestTime: String,
-        dressCode: String,
-        entryFee: String
-    }
+    quickFacts: { built: String, founder: String, style: String, function: String },
+    visitorInfo: { hours: String, bestTime: String, dressCode: String, entryFee: String }
 }, { timestamps: true });
+
+placeSchema.index({ era: 1, status: 1 });         // era pages
+placeSchema.index({ era: 1, name: 1 });           // seed script / lookups by name
 
 module.exports = mongoose.model('Place', placeSchema);

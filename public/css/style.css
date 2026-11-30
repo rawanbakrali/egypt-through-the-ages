@@ -1,9 +1,6 @@
 /* =========================================
    EGYPT THROUGH THE AGES - GLOBAL STYLES
    ========================================= */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap');
-
 :root {
     /* Locked Color Palette */
     --bg-main: #050505;
@@ -374,77 +371,6 @@ ul {
     }
 }
 
-/* --- Dynamic Grid Layout --- */
-#cards-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 24px;
-    padding: 20px 0;
-    width: 100%;
-}
-
-/* --- Card Styling --- */
-.grid-card {
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
-    overflow: hidden;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    display: flex;
-    flex-direction: column;
-}
-
-.grid-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
-}
-
-.card-hero-image {
-    width: 100%;
-    height: 180px;
-    object-fit: cover;
-    display: block; /* Removes bottom spacing bugs */
-}
-
-.card-body {
-    padding: 16px;
-}
-
-.card-body h3 {
-    margin: 0 0 8px 0;
-    font-size: 1.2rem;
-    color: #333;
-}
-
-.card-location {
-    color: #666;
-    font-size: 0.9rem;
-    margin: 0 0 8px 0;
-}
-
-.card-rating {
-    display: inline-block;
-    background: #fff3cd;
-    color: #856404;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-weight: bold;
-    font-size: 0.85rem;
-}
-
-/* --- Mobile: single-column card grid, tighter gutters --- */
-@media (max-width: 600px) {
-    #cards-container {
-        grid-template-columns: 1fr;
-        gap: 16px;
-        padding: 16px 0;
-    }
-    .card-hero-image {
-        height: 200px;
-    }
-}
-
 /* =========================================
    TOAST NOTIFICATION (global, non-blocking)
    ========================================= */
@@ -485,5 +411,39 @@ ul {
     }
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar{display:none}
+
+.btn-outline {
+    display: inline-block;
+    padding: 14px 28px;
+    border: 1px solid var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    transition: all 0.3s ease;
+}
+.btn-outline:hover { background-color: var(--text-primary); color: var(--bg-main); }
+
+.static-page { max-width: 720px; margin: 0 auto; padding: 140px 6% 80px; }
+.static-page .section-title { margin: 12px 0 32px; }
+.static-page h2 { font-family: var(--font-display); font-size: 22px; font-weight: 500; margin: 32px 0 10px; }
+.static-page p { color: var(--text-secondary); margin-bottom: 14px; }
+.static-page .btn-outline { margin-top: 12px; }
+
+/* Side menu: same transform technique as the drawer */
+.side-nav-panel {
+    right: 0;
+    transform: translateX(110%);
+    visibility: hidden;
+    transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s linear 0.35s;
+}
+.side-nav-panel.is-open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
+
+:focus-visible { outline: 2px solid #D4AF37; outline-offset: 2px; }
+.auth-modal :focus-visible, .review-modal :focus-visible, .monument-drawer :focus-visible, .side-nav-panel :focus-visible { outline-color: #111111; }
+.hamburger-line { display: block; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Class rules like .btn { display:inline-flex } were overriding the HTML "hidden" attribute */
+[hidden] { display: none !important; }

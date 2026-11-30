@@ -3,46 +3,53 @@
     <button type="button" class="modal-close" id="submitEventClose" aria-label="Close">&times;</button>
 
     <h2 id="submitEventTitle" class="modal-title">Submit an Event</h2>
-    <p class="modal-subtitle">Business and community events are reviewed by an admin before they go live.</p>
+    <p class="modal-subtitle">Events are reviewed by an admin before they go live. You'll get an email with the decision.</p>
 
-    <div class="submission-type-toggle" role="tablist">
-      <button type="button" class="type-toggle-btn is-active" data-submission-type="business" role="tab">Business Event</button>
-      <button type="button" class="type-toggle-btn" data-submission-type="community" role="tab">Community Event</button>
+    <div class="submission-type-toggle" role="group" aria-label="Event type">
+      <button type="button" class="type-toggle-btn is-active" data-submission-type="business">Business Event</button>
+      <button type="button" class="type-toggle-btn" data-submission-type="community">Community Event</button>
     </div>
 
     <form id="submitEventForm" class="submission-form">
       <label class="form-field">
         <span>Event title</span>
-        <input type="text" name="title" required placeholder="e.g. Nile View Rooftop Tasting Night">
+        <input type="text" name="title" required minlength="3" maxlength="150" placeholder="e.g. Nile View Rooftop Tasting Night">
       </label>
 
       <label class="form-field">
         <span>Description</span>
-        <textarea name="description" rows="4" required placeholder="What happens at this event?"></textarea>
+        <textarea name="description" rows="4" required minlength="20" maxlength="2000" placeholder="What happens at this event? (at least 20 characters)"></textarea>
       </label>
 
       <div class="form-row">
         <label class="form-field">
-          <span>Date</span>
+          <span>Start date</span>
           <input type="date" name="date" required>
         </label>
         <label class="form-field">
-          <span>Time</span>
+          <span>Start time</span>
           <input type="time" name="time" required>
         </label>
       </div>
 
       <label class="form-field">
+        <span>End date (optional)</span>
+        <input type="date" name="endDate">
+        <small class="form-map-hint">Only for events that last more than one day.</small>
+      </label>
+
+      <label class="form-field">
         <span>Location</span>
-        <input type="text" name="location" required placeholder="Venue and area">
+        <input type="text" name="location" id="submitEventLocation" required minlength="3" maxlength="150" placeholder="Venue, area, city (e.g. Cairo Opera House, Zamalek, Cairo)">
       </label>
 
       <div class="form-field">
-        <span>Map position</span>
-        <p class="form-map-hint">Click the map to drop a pin at the exact spot, or drag it into place.</p>
-        <div id="submitEventMap" class="submit-event-map"></div>
-        <input type="hidden" name="lat" id="submitEventLat">
-        <input type="hidden" name="lng" id="submitEventLng">
+        <span>Map preview</span>
+        <p class="form-map-hint">Type the venue above. This is the map visitors will see.</p>
+        <div class="submit-map-embed">
+          <iframe id="submitMapFrame" title="Location preview" loading="lazy"></iframe>
+        </div>
+        <a id="submitMapLink" class="form-map-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Check it in Google Maps &rarr;</a>
       </div>
 
       <label class="form-field">
@@ -60,21 +67,24 @@
       <label class="form-field" data-business-only>
         <span>Official booking link (optional)</span>
         <input type="url" name="ticketUrl" placeholder="https://">
+        <small class="form-map-hint">Leave empty if no booking is needed.</small>
       </label>
 
       <label class="form-field">
-        <span>Images</span>
-        <input type="file" name="images" accept="image/*" multiple>
+        <span>Image (optional)</span>
+        <input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif">
       </label>
+
+      <p class="form-error" id="submitEventError" role="alert" hidden></p>
 
       <div class="form-actions">
         <button type="button" class="btn btn--secondary" id="submitEventCancel">Cancel</button>
         <button type="submit" class="btn btn--primary">Submit for review</button>
       </div>
-
-      <p class="form-success" id="submitEventSuccess" hidden>
-        Thanks — your event has been sent for admin review. It won't appear publicly until approved.
-      </p>
     </form>
+
+    <p class="form-success" id="submitEventSuccess" role="status" hidden>
+      Thanks — your event has been sent for admin review. We'll email you the decision, and you can follow it under Profile → Submissions.
+    </p>
   </div>
 </div>

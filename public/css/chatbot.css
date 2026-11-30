@@ -148,3 +148,5 @@
   }
   .chatbot-toggle { right: 16px; bottom: 16px; }
 }
+
+.chatbot-toggle, .chatbot-panel { z-index: 900; }
