@@ -18,7 +18,7 @@ const {
     resetPasswordLimiter,
     resendVerificationLimiter,
     accountLimiter
-} = require('../middleware/rateLimiters');
+} = require('../middleware/ratelimiters');
 
 router.post('/forgot-password', forgotPasswordLimiter, forgotPasswordRules, handleValidationErrors, authController.forgotPassword);
 router.get('/reset-password/:token', authController.showResetPasswordPage);
